@@ -1,0 +1,16 @@
+# 核心换算与测试只需 numpy：
+#   pip install numpy
+# 完整推理与训练（阶段二起）再安装其余依赖：
+#   pip install -r requirements.txt
+
+numpy>=1.26
+
+# YOLOv8 推理与训练（CPU 可运行；torch 会随 ultralytics 自动安装）
+ultralytics>=8.3
+
+# 图像读取与预处理
+opencv-python-headless>=4.10
+
+# Python 视觉服务
+fastapi>=0.115
+uvicorn>=0.32
