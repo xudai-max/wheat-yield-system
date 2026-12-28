@@ -1,0 +1,9 @@
+# 统一使用 LF 换行，避免 Windows / Linux 提交产生无意义的行尾差异
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary
+*.pt binary
+*.onnx binary
