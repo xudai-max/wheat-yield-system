@@ -1,0 +1,172 @@
+// 小麦产量预估系统 · 数据库模型（MySQL）
+// 对应需求规格 M1～M7 与基础支撑（用户）。字段口径见 docs/01-需求规格说明.md。
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  FARMER // 种植大户
+  AGRI_STAFF // 农技人员
+  ADMIN // 管理员
+}
+
+enum CaptureType {
+  SPIKE // 灌浆期麦穗俯拍
+  SEEDLING // 冬前基本苗
+  LODGING // 受灾倒伏
+}
+
+enum CaptureStatus {
+  UPLOADED
+  CALIBRATED
+  DETECTED
+  FAILED
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique
+  passwordHash String
+  role         Role     @default(FARMER)
+  createdAt    DateTime @default(now())
+  plots        Plot[]
+
+  @@map("users")
+}
+
+// M1：品种参数（穗粒数、千粒重按品种查表；容差用于估算误差区间）
+model Variety {
+  id                   Int      @id @default(autoincrement())
+  name                 String   @unique
+  grainsPerSpike       Float // 穗粒数
+  thousandGrainWeightG Float // 千粒重（克）
+  grainsTolerance      Float    @default(0.15) // 穗粒数容差 ±15%
+  tgwTolerance         Float    @default(0.10) // 千粒重容差 ±10%
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  plots Plot[]
+
+  @@map("varieties")
+}
+
+// M1：地块建档
+model Plot {
+  id         Int       @id @default(autoincrement())
+  code       String    @unique // 地块编号
+  name       String
+  areaMu     Float // 面积（亩）
+  location   String? // 位置描述
+  sowingDate DateTime? // 播期
+  varietyId  Int?
+  variety    Variety?  @relation(fields: [varietyId], references: [id], onDelete: SetNull)
+  // 登录与鉴权在阶段五接入，接入前允许为空，接入后改为必填
+  ownerId    Int?
+  owner      User?     @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  captures        Capture[]
+  yieldEstimates  YieldEstimateRecord[]
+  lodgingReports  LodgingReport[]
+
+  @@index([ownerId])
+  @@map("plots")
+}
+
+// M2～M7：一次图像采集（图像路径与指纹）
+model Capture {
+  id               Int           @id @default(autoincrement())
+  plotId           Int
+  plot             Plot          @relation(fields: [plotId], references: [id], onDelete: Cascade)
+  type             CaptureType
+  imagePath        String // 图像相对路径（文件不入库）
+  imageHash        String        @db.Char(64) // SHA-256 图像指纹，用于查勘记录防重复用图
+  width            Int // 图像宽度（像素）
+  height           Int // 图像高度（像素）
+  shootingHeightCm Float? // 拍摄高度（厘米）
+  coverageAreaM2   Float? // M2 标定后画面覆盖的实际面积（平方米）
+  calibrationJson  Json? // 标定物角点与单应矩阵
+  status           CaptureStatus @default(UPLOADED)
+  capturedAt       DateTime      @default(now())
+
+  detection      DetectionResult?
+  yieldEstimate  YieldEstimateRecord?
+  seedlingRecord SeedlingRecord?
+  lodgingReport  LodgingReport?
+
+  @@index([plotId, type, capturedAt])
+  @@map("captures")
+}
+
+// M3 / M5：检测结果（保留模型原始计数与人工修正后计数）
+model DetectionResult {
+  id             Int      @id @default(autoincrement())
+  captureId      Int      @unique
+  capture        Capture  @relation(fields: [captureId], references: [id], onDelete: Cascade)
+  modelVersion   String // 例：yolov8n-gwhd-e50
+  detectedCount  Int // 模型原始计数
+  correctedCount Int? // 人工修正（补漏删误）后的计数
+  boxesJson      Json // 检测框 [[x1, y1, x2, y2, conf], ...]
+  meanConfidence Float?
+  createdAt      DateTime @default(now())
+
+  @@map("detection_results")
+}
+
+// M5：基本苗计数与苗情记录
+model SeedlingRecord {
+  id            Int      @id @default(autoincrement())
+  captureId     Int      @unique
+  capture       Capture  @relation(fields: [captureId], references: [id], onDelete: Cascade)
+  plantsPerM2   Float // 每平方米苗数
+  seedlingGrade String // 苗情等级
+  createdAt     DateTime @default(now())
+
+  @@map("seedling_records")
+}
+
+// M4：产量估算记录（理论估算值 + 误差区间）
+model YieldEstimateRecord {
+  id                   Int      @id @default(autoincrement())
+  plotId               Int
+  plot                 Plot     @relation(fields: [plotId], references: [id], onDelete: Cascade)
+  captureId            Int?     @unique
+  capture              Capture? @relation(fields: [captureId], references: [id], onDelete: SetNull)
+  spikesPerM2          Float? // 每平方米穗数
+  spikesPerMu          Float // 亩穗数
+  grainsPerSpike       Float // 穗粒数（取值快照）
+  thousandGrainWeightG Float // 千粒重快照（克）
+  yieldKgPerMu         Float // 理论亩产（公斤/亩）
+  yieldLowKgPerMu      Float // 区间下界
+  yieldHighKgPerMu     Float // 区间上界
+  parameterSource      String? // 参数来源说明
+  isTheoretical        Boolean  @default(true) // 口径：理论估算值，非实测
+  createdAt            DateTime @default(now())
+
+  @@index([plotId, createdAt])
+  @@map("yield_estimates")
+}
+
+// M7：倒伏评估与查勘记录
+model LodgingReport {
+  id               Int      @id @default(autoincrement())
+  captureId        Int      @unique
+  capture          Capture  @relation(fields: [captureId], references: [id], onDelete: Cascade)
+  plotId           Int
+  plot             Plot     @relation(fields: [plotId], references: [id], onDelete: Cascade)
+  lodgingRate      Float // 倒伏率
+  level            String // 倒伏等级（四级）
+  imageFingerprint String   @db.Char(64) // 图像指纹（SHA-256）
+  pdfPath          String? // 导出的 PDF 路径
+  createdAt        DateTime @default(now())
+
+  @@index([plotId])
+  @@map("lodging_reports")
+}
