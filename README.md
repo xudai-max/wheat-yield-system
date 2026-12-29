@@ -18,7 +18,7 @@
 理论亩产（kg/亩）与误差区间
 ```
 
-**口径声明**：产量为“由穗数推算的理论值”，不是实测产量；穗粒数与千粒重按品种查表；倒伏评估为扩展模块，仅做原型验证。
+**口径声明**：产量为“由穗数推算的理论值”，不是实测产量；穗粒数与千粒重按品种查表；产量折算系数以 [docs/04 参数表](docs/04-实验设计.md) 为准；倒伏评估为扩展模块，仅做原型验证。
 
 ## 目录结构
 
@@ -52,7 +52,7 @@ wheat-yield-system/
 | Python 视觉服务 | `vision/wheat_vision/service.py` | 骨架 | `/health`、`/api/v1/calibrate`、`/api/v1/yield/estimate`；`/detect` 待模型就绪后接入 |
 | 服务端（M1 接口） | `server/` | 骨架 | Fastify + Prisma；健康检查、品种参数与地块接口；数据模型覆盖 M1～M7 |
 | 前端页面 | `frontend/` | 骨架 | 布局 + 9 个路由；**产量估算计算器已可用**，其余模块为占位页 |
-| YOLOv8 检测模型（M3 / M5 / M7） | `vision/wheat_vision/detector.py` | 待接入 | 推理封装已就绪；阶段二下载 GWHD 2021、转换标注并训练 `yolov8n` 基线，权重放 `vision/weights/`（不入库） |
+| YOLOv8 检测模型（M3 / M5 / M7） | `vision/wheat_vision/detector.py` | 待训练 | GWHD 2021 已转为单类 YOLO：实测 6512 图 / 275,371 框，全部 1024×1024；`yolov8n` 基线待跑，权重不入库 |
 | 登录注册与角色（基础支撑） | `server/` + `frontend/` | 未开始 | 阶段五接入 |
 
 ## 技术栈
@@ -108,6 +108,10 @@ npm run build    # 类型检查 + 生产构建
 
 ### 4. 数据准备（阶段一）
 
+当前工作数据在 `D:\datasets\wheat\gwhd2021_yolo`，不复制进仓库。2026-12-29 实测：6512 张 / 275,371 框，全部 1024×1024，`train` 仅欧洲五国、加拿大在 `val`、`test` 为美澳墨中日苏丹。原始出处 Zenodo 5092309，许可以源站为准；本次用的是 HF 镜像 `GlobalWheat/GWHD_2021` 转存的 parquet 转换版，由清单目录下的 `prepare_gwhd2021.py` 转换。复核与分国别数字见 [`experiments/P0-0-healthcheck/README.md`](experiments/P0-0-healthcheck/README.md)。
+
+仓库内的 `gwhd_to_yolo.py` 是原始 CSV 路线的辅助脚本，不是本次 D 盘转换产物的生成器：
+
 ```bash
 cd vision
 python scripts/gwhd_to_yolo.py \
@@ -141,6 +145,6 @@ python scripts/gwhd_to_yolo.py \
 
 ## 数据与合规
 
-- GWHD 2021：CC BY 4.0，仅用于学术研究；原始数据与模型权重一律不入库。
+- GWHD 2021：原始出处 Zenodo 5092309，许可以源站为准；本次使用 HF 镜像 `GlobalWheat/GWHD_2021` 转存的 parquet 转换版。原始数据与模型权重一律不入库。
 - 本地自采数据仅用于学术研究，不涉及个人隐私信息。
 - 图像、权重、`data/` 下的运行期数据均被 `.gitignore` 忽略，详见 [data/README.md](data/README.md)。
