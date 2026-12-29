@@ -110,6 +110,7 @@ test 验证器进度日志的 `Instances=67372`，与按标签非空行现数的
 - 只完成 4/8 轮，不能声称收敛或最优；更不能把 val 好成绩当作跨域田间泛化。test 平均相对误差 78.150% 说明“欧洲五国训练见到的域”到“多国 test”存在明显差距；这里只报告基线，不提出未验证的改进结论。
 - 预训练权重来自官方 HF 仓且校验匹配该仓 ETag，但与 GitHub v8.4.0 资产哈希不同；重构环境时要按本记录的 sha256 核验，不要写“与 GitHub v8.4.0 字节相同”。
 - 本机使用 `KMP_DUPLICATE_LIB_OK=TRUE` 变通，且 `pip check` 有未满足的声明依赖。结果是在当前 Windows/Anaconda 环境实测；正式复现建议独立 venv 重跑验证。
+- 源数据保护：Ultralytics 扫描时自动在 `D:\datasets\wheat\gwhd2021_yolo\labels\` 写过 `train.cache`（19:08:55）、`val.cache`（19:08:56）、`test.cache`（22:23:53），是本次运行产生的框架缓存，不是原始发布内容。22:38:40 已只删除这 3 个缓存；之后 `*.txt` 计数仍为 3655/1476/1381、缓存文件 0、`data.yaml` SHA-256 未变，见 [`logs/dataset-cache-cleanup.txt`](logs/dataset-cache-cleanup.txt)。没有重写原始图像、标签文本、parquet 或 yaml。
 - 下一步（需用户选择）：A. 按现有 4 轮结果收下基线，不再训练；B. 明确追加预算后从 `last.pt`（第 4 轮完整状态）续跑，而不是重开新实验/覆盖此目录；C. 后续正式实验再考虑 50 轮、早停和独立环境。P1 数据任务尚未开始，等待用户明确指令。
 
 ## 8. 数据与代码位置

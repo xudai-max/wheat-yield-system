@@ -1,0 +1,9 @@
+cleanup_at=2026-12-29 22:38:40 +08:00
+removed_generated_cache path=D:\datasets\wheat\gwhd2021_yolo\labels\train.cache size_bytes=4069331 created=2026-12-29 19:08:55 last_write=2026-12-29 19:08:55
+removed_generated_cache path=D:\datasets\wheat\gwhd2021_yolo\labels\val.cache size_bytes=1204845 created=2026-12-29 19:08:56 last_write=2026-12-29 19:08:56
+removed_generated_cache path=D:\datasets\wheat\gwhd2021_yolo\labels\test.cache size_bytes=1647139 created=2026-12-29 22:23:53 last_write=2026-12-29 22:23:53
+remaining_cache_files=0
+train label_txt_count=3655
+val label_txt_count=1476
+test label_txt_count=1381
+data_yaml_sha256=39d45827722e60d00f249bbb64fdf2350f92761069443b082cb6b7af1d0e5c59
