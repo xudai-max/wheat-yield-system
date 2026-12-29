@@ -1,0 +1,96 @@
+{
+  "checked_at": "2026-12-29T18:41:49+08:00",
+  "dataset_root": "D:\\datasets\\wheat\\gwhd2021_yolo",
+  "data_yaml_sha256": "39d45827722e60d00f249bbb64fdf2350f92761069443b082cb6b7af1d0e5c59",
+  "splits": {
+    "train": {
+      "images": 3655,
+      "labels": 3655,
+      "boxes": 163651,
+      "empty_label_files": 50,
+      "malformed_lines": 0,
+      "out_of_range_or_zero_area": 0,
+      "image_without_label": 0,
+      "label_without_image": 0,
+      "dimensions": {
+        "1024x1024": 3655
+      },
+      "class_ids": {
+        "0": 163651
+      }
+    },
+    "val": {
+      "images": 1476,
+      "labels": 1476,
+      "boxes": 44347,
+      "empty_label_files": 28,
+      "malformed_lines": 0,
+      "out_of_range_or_zero_area": 0,
+      "image_without_label": 0,
+      "label_without_image": 0,
+      "dimensions": {
+        "1024x1024": 1476
+      },
+      "class_ids": {
+        "0": 44347
+      }
+    },
+    "test": {
+      "images": 1381,
+      "labels": 1381,
+      "boxes": 67373,
+      "empty_label_files": 47,
+      "malformed_lines": 0,
+      "out_of_range_or_zero_area": 0,
+      "image_without_label": 0,
+      "label_without_image": 0,
+      "dimensions": {
+        "1024x1024": 1381
+      },
+      "class_ids": {
+        "0": 67373
+      }
+    }
+  },
+  "totals": {
+    "images": 6512,
+    "labels": 6512,
+    "boxes": 275371,
+    "empty_label_files": 125,
+    "paired_name_mismatches": 0,
+    "dimensions": {
+      "1024x1024": 6512
+    },
+    "class_ids": {
+      "0": 275371
+    }
+  },
+  "metadata": {
+    "rows": 6512,
+    "sum_n_heads": 275371,
+    "rows_disagreeing_with_label_line_count": 0,
+    "image_counts_by_split_country": {
+      "test": {
+        "Australia": 281,
+        "China": 200,
+        "Japan": 60,
+        "Mexico": 205,
+        "Sudan": 30,
+        "US": 605
+      },
+      "train": {
+        "Belgium": 30,
+        "France": 2266,
+        "Norway": 180,
+        "Switzerland": 747,
+        "UK": 432
+      },
+      "val": {
+        "Australia": 142,
+        "Canada": 200,
+        "China": 20,
+        "Japan": 1114
+      }
+    }
+  }
+}
