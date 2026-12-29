@@ -1,0 +1,23 @@
+P0-1 verification captured 2026-12-29 19:09:29 +08:00
+COMMAND: git show --stat --oneline --decorate=short b893ec7
+b893ec7 (HEAD -> main) docs: 修正 GWHD 2021 数据口径与折算系数表述
+ README.md                 | 12 ++++++++----
+ docs/01-需求规格说明.md   |  4 ++--
+ docs/03-数据与标注规范.md | 49 ++++++++++++++++++++++++++++-------------------
+ docs/04-实验设计.md       | 14 ++++++++++++--
+ 4 files changed, 51 insertions(+), 28 deletions(-)
+COMMAND: git show --name-status --format=fuller b893ec7
+commit b893ec74523b887b7d92603b8e00220da49a7dcc
+Author:     Chu Tian shu <xudai2222@gmail.com>
+AuthorDate: Tue Dec 29 18:46:30 2026 +0800
+Commit:     Chu Tian shu <xudai2222@gmail.com>
+CommitDate: Tue Dec 29 18:46:30 2026 +0800
+
+    docs: 修正 GWHD 2021 数据口径与折算系数表述
+
+M	README.md
+M	docs/01-需求规格说明.md
+M	docs/03-数据与标注规范.md
+M	docs/04-实验设计.md
+COMMAND: git grep -n 0.85 -- README.md docs/*.md
+docs/04-实验设计.md:29:| 产量折算系数 `k` | 1.0 | 按 1.0 计算，0.85 待 P1-2 验证；本口径只在此参数表定义一次，其他文档只引用本表。 |

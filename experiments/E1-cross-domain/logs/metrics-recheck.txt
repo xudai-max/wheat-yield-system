@@ -1,0 +1,19 @@
+val: rows=1476; recomputed from per-image CSV
+  n_images=1476.000000000000 saved=1476.000000000000 PASS
+  gt_boxes_total=44347.000000000000 saved=44347.000000000000 PASS
+  pred_boxes_total=39025.000000000000 saved=39025.000000000000 PASS
+  mae_per_image=4.638211382114 saved=4.638211382114 PASS
+  relative_error_percent=15.437155380144 saved=15.437155380144 PASS
+  r2_per_image_linear_gt_on_pred=0.783753919753 saved=0.783753919753 PASS
+  regression_slope_gt_on_pred=1.227077621037 saved=1.227077621037 PASS
+  regression_intercept=-2.398173550797 saved=-2.398173550797 PASS
+test: rows=1381; recomputed from per-image CSV
+  n_images=1381.000000000000 saved=1381.000000000000 PASS
+  gt_boxes_total=67373.000000000000 saved=67373.000000000000 PASS
+  pred_boxes_total=44647.000000000000 saved=44647.000000000000 PASS
+  mae_per_image=18.247646632875 saved=18.247646632875 PASS
+  relative_error_percent=78.150302968679 saved=78.150302968679 PASS
+  r2_per_image_linear_gt_on_pred=0.691967594656 saved=0.691967594656 PASS
+  regression_slope_gt_on_pred=1.089174886865 saved=1.089174886865 PASS
+  regression_intercept=13.573214211526 saved=13.573214211526 PASS
+TOTAL rows=2857 (expected 2857)

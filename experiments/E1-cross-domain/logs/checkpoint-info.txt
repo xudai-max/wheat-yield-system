@@ -1,0 +1,3 @@
+best.pt path=D:\datasets\wheat\e1_experiments\E1-cross-domain\runs\yolov8n_full_e8\weights\best.pt size_bytes=31770855 sha256=d8a86f30a3306407759a2f32fff0962b16714f92feb6caa9db28159bb9af1cbc
+last.pt path=D:\datasets\wheat\e1_experiments\E1-cross-domain\runs\yolov8n_full_e8\weights\last.pt size_bytes=31770855 sha256=d8a86f30a3306407759a2f32fff0962b16714f92feb6caa9db28159bb9af1cbc
+best.pt == last.pt byte-identical at interruption; torch checkpoint epoch field=3 zero-based => completed epoch 4; training stopped during epoch 5 at 139/457 batches.

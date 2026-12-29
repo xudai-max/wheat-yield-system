@@ -1,0 +1,33 @@
+{
+  "started_at": "2026-12-29T22:22:48+08:00",
+  "finished_at": "2026-12-29T22:35:28+08:00",
+  "timeout_seconds": 1800,
+  "elapsed_seconds": 760.039,
+  "timed_out": false,
+  "exit_code": 0,
+  "log": "C:\\Users\\Alan worker\\WorkBuddy\\小麦产量预估毕设\\wheat-yield-system\\experiments\\E1-cross-domain\\logs\\eval-detection-console.log",
+  "command": [
+    "D:\\dev\\sdk\\anaconda3\\python.exe",
+    "C:\\Users\\Alan worker\\WorkBuddy\\小麦产量预估毕设\\wheat-yield-system\\experiments\\E1-cross-domain\\scripts\\evaluate_detection.py",
+    "--model",
+    "D:\\datasets\\wheat\\e1_experiments\\E1-cross-domain\\runs\\yolov8n_full_e8\\weights\\best.pt",
+    "--data-yaml",
+    "D:\\datasets\\wheat\\gwhd2021_yolo\\data.yaml",
+    "--split",
+    "test",
+    "--out",
+    "C:\\Users\\Alan worker\\WorkBuddy\\小麦产量预估毕设\\wheat-yield-system\\experiments\\E1-cross-domain\\detection-test-metrics.json",
+    "--project",
+    "D:\\datasets\\wheat\\e1_experiments\\E1-cross-domain\\eval_detection",
+    "--imgsz",
+    "640",
+    "--batch",
+    "8",
+    "--conf",
+    "0.001",
+    "--iou",
+    "0.7",
+    "--max-det",
+    "300"
+  ]
+}

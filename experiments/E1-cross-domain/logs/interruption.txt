@@ -1,0 +1,14 @@
+active_baseline_wall_from_plan_190839_to_last_log_205608_seconds=6449
+P0-2 training interruption check (written 2026-12-29 after session/environment resumed)
+observed_at_post_resume=2026-12-29 21:54:47 +08:00
+git_HEAD=b893ec74523b887b7d92603b8e00220da49a7dcc (P0-0/P0-1 artifacts and modified docs unchanged)
+job_list=no background jobs retained
+Get-Process python=none
+train-run-summary.json=missing; run-finish.json=missing (wrapper/train child did not complete normally)
+results.csv last data row=epoch 4, cumulative time 5742.6 s
+checkpoint best.pt sha256=d8a86f30a3306407759a2f32fff0962b16714f92feb6caa9db28159bb9af1cbc size=31770855 epoch=3 (zero-based => epoch 4 completed) best_fitness=0.45653 date=2026-12-29T20:44:39.831311+08:00
+checkpoint last.pt sha256=d8a86f30a3306407759a2f32fff0962b16714f92feb6caa9db28159bb9af1cbc size=31770855 epoch=3 (same bytes as best.pt)
+train-console.log LastWriteTime=2026-12-29 20:56:08
+train-console.log final progress: epoch 5/8, 139/457 batches, 30%, 11:28 elapsed; epoch 5 never reached validation or results.csv
+driver tool error reported to session: subprocess-local: Windows Job runner exited with exit code 1073807364 before proving its managed range empty
+verdict=training process not running; 4 epochs completed and checkpoint loadable metadata; partial epoch 5 not counted; no automatic full restart or resume performed

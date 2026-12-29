@@ -1,0 +1,4 @@
+source=D:\datasets\wheat\gwhd2021_yolo\labels
+{"split": "train", "n": 3655, "boxes": 163651, "min": 0, "median": 45, "max": 129}
+{"split": "val", "n": 1476, "boxes": 44347, "min": 0, "median": 28.0, "max": 179}
+{"split": "test", "n": 1381, "boxes": 67373, "min": 0, "median": 46, "max": 190}

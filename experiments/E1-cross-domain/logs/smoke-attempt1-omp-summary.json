@@ -1,0 +1,31 @@
+{
+  "started_at": "2026-12-29T18:59:13+08:00",
+  "finished_at": "2026-12-29T18:59:28+08:00",
+  "timeout_seconds": 1800,
+  "elapsed_seconds": 15.528,
+  "timed_out": false,
+  "exit_code": 3,
+  "log": "C:\\Users\\Alan worker\\WorkBuddy\\小麦产量预估毕设\\wheat-yield-system\\experiments\\E1-cross-domain\\logs\\smoke-console.log",
+  "command": [
+    "D:\\dev\\sdk\\anaconda3\\python.exe",
+    "C:\\Users\\Alan worker\\WorkBuddy\\小麦产量预估毕设\\wheat-yield-system\\experiments\\E1-cross-domain\\scripts\\train_yolo.py",
+    "--model",
+    "D:\\datasets\\wheat\\weights\\yolov8n.pt",
+    "--data",
+    "D:\\datasets\\wheat\\e1_smoke_200\\data.yaml",
+    "--epochs",
+    "1",
+    "--imgsz",
+    "640",
+    "--batch",
+    "8",
+    "--workers",
+    "0",
+    "--seed",
+    "42",
+    "--project",
+    "D:\\datasets\\wheat\\e1_experiments\\E1-cross-domain\\runs",
+    "--name",
+    "smoke200_yolov8n_640_e1"
+  ]
+}

@@ -1,0 +1,13 @@
+[2026-12-29 18:49:54 +08:00] GET https://github.com/ultralytics/assets/releases/download/v8.4.0/yolov8n.pt -> D:\datasets\wheat\weights\yolov8n.pt (attempt 1/2)
+curl_exit=28 result=curl: (28) Operation timed out after 180063 milliseconds with 4352576 out of 6549796 bytes received HTTP=200 bytes=4352576 time_total=180.063767s
+local_size=4352576 local_sha256=c0c59c7c151a387adabd2771359248fb6930710bd141f1e876f4a45eb441f03f
+[2026-12-29 18:53:04 +08:00] RESUME https://github.com/ultralytics/assets/releases/download/v8.4.0/yolov8n.pt -> D:\datasets\wheat\weights\yolov8n.pt (attempt 2/2, after 5 s)
+curl_exit=28 result=curl: (28) Operation timed out after 240448 milliseconds with 786432 out of 2197220 bytes received HTTP=206 bytes=786432 time_total=240.448443s
+local_size=5139008 local_sha256=21f0be3b35db9cc98c7009676c9b3aa3a521e066be30f77b812d937a584c3864
+[2026-12-29 18:57:21 +08:00] SWITCH_SOURCE GET https://hf-mirror.com/Ultralytics/YOLOv8/resolve/main/yolov8n.pt -> D:\datasets\wheat\weights\yolov8n.pt.hfdownload (GitHub URL exhausted 2 attempts)
+curl_exit=0 result=HTTP=200 bytes=6534387 time_total=2.643771s
+hf_local_size=6534387 hf_local_sha256=31e20dde3def09e2cf938c7be6fe23d9150bbbe503982af13345706515f2ef95
+HF metadata: repo=Ultralytics/YOLOv8 file=yolov8n.pt repo_sha=27f858f2dc238503a66ce10248cf7ec71a3ded5d lastModified=2026-06-26T10:23:01.000Z license=agpl-3.0
+HF headers: HTTP 200; Content-Length=6534387; X-Linked-Etag="31e20dde3def09e2cf938c7be6fe23d9150bbbe503982af13345706515f2ef95"; computed local sha256=31e20dde3def09e2cf938c7be6fe23d9150bbbe503982af13345706515f2ef95 -> checksum matches HF ETag, but differs from GitHub asset sha256:f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36 size=6549796. Do not assert byte-identical to GitHub v8.4.0 asset.
+HF verified copy accepted as pretrained weights from official Ultralytics HF repo (different artifact than GitHub v8.4.0). Move D:\datasets\wheat\weights\yolov8n.pt.hfdownload -> D:\datasets\wheat\weights\yolov8n.pt
+final_path=D:\datasets\wheat\weights\yolov8n.pt size=6534387 sha256=31e20dde3def09e2cf938c7be6fe23d9150bbbe503982af13345706515f2ef95
