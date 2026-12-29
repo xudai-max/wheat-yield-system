@@ -25,7 +25,7 @@ $ git -C <实际仓库> status --short
 
 - 解释器：`D:\dev\sdk\anaconda3\python.exe`。
 - `python -V`：`Python 3.14.6`；`pip 26.1.2 from D:\dev\sdk\anaconda3\Lib\site-packages\pip (python 3.14)`。
-- 安装前快照：[`experiments/env-before.txt`](../env-before.txt)，396 行，SHA-256 `bf9afa7f9775fa9786611b9ae80c91827ea2362620cfb3f0db6a5f4179ee17c4`（写入时间 2026-12-29 18:40:50 +08:00）。
+- 安装前快照：[`experiments/env-before.txt`](../env-before.txt)，396 行，SHA-256 `0af9dc5a5bca73b48580680631b60cd4684a4e925d5508b2dd419d43a72431ed`（写入时间 2026-12-29 18:40:50 +08:00）。
 - 快照中的直接版本：`torch==2.15.0`、`torchvision==0.29.2`；运行时 `torch.__version__ == 2.15.0+cpu`。pandas 3.0.3、pyarrow 23.0.1、Pillow 12.3.0。
 - `C:\Temp\yoloenv`、工作区内 `yolo-demo`（实际位置为 `C:\Users\Alan worker\WorkBuddy\毕设与简历\yolo-demo`）与 `experiments/` 的 `.pt` 扫描：0 个。
 - 用户给出的 `C:\Temp\yolo-demo` 不存在；实际发现的同名 `yolo-demo` 在上述位置，亦无 `.pt`。

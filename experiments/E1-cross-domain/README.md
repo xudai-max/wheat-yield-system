@@ -18,7 +18,7 @@
 ## 2. 环境、安装与预训练权重
 
 - 解释器：`D:\dev\sdk\anaconda3\python.exe`；Python 3.14.6。
-- 安装前快照 [`../env-before.txt`](../env-before.txt)：396 行，SHA-256 `bf9afa7f9775fa9786611b9ae80c91827ea2362620cfb3f0db6a5f4179ee17c4`。其中 torch 2.15.0、torchvision 0.29.2；运行时 `torch.__version__ == 2.15.0+cpu`。
+- 安装前快照 [`../env-before.txt`](../env-before.txt)：396 行，SHA-256 `0af9dc5a5bca73b48580680631b60cd4684a4e925d5508b2dd419d43a72431ed`。其中 torch 2.15.0、torchvision 0.29.2；运行时 `torch.__version__ == 2.15.0+cpu`。
 - 安装命令见 [`logs/install.log`](logs/install.log)：从阿里云 PyPI 镜像 `--no-deps` 安装 `ultralytics==8.4.265`；首次加载 `YOLO` 报 `ModuleNotFoundError: No module named 'cv2'`，再以同样方式安装 `opencv-python-headless==5.1.0.95`。`py-cpuinfo` 原本已在快照中，没有重装。
 - [`env-after-ultralytics.txt`](env-after-ultralytics.txt) 相对安装前只多 `ultralytics==8.4.265`；[`env-after-deps.txt`](env-after-deps.txt) 再多 `opencv-python-headless==5.1.0.95`。安装后 `torch==2.15.0+cpu`、`torchvision==0.29.2+cpu` 未变。`pip check` 仍报告声明依赖 `nvidia-ml-py`、`opencv-python`、`ultralytics-platform`、`ultralytics-thop` 未满足；本次 CPU 训练/验证/预测实际跑通，未再补装它们。
 - 预训练权重：`D:\datasets\wheat\weights\yolov8n.pt`，6534387 字节，SHA-256 `31e20dde3def09e2cf938c7be6fe23d9150bbbe503982af13345706515f2ef95`。GitHub `ultralytics/assets` v8.4.0 API 给出的 `yolov8n.pt` 是 6549796 字节、SHA-256 `f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36`；直连 Release 两次（含 5 s 后续传）分别收到 4352576、786432 字节后超时，未继续同一 URL。改用 `hf-mirror.com/Ultralytics/YOLOv8/resolve/main/yolov8n.pt`，本地 sha256 与 HF 重定向头 `X-Linked-Etag` 的 `31e20dde…f2ef95` 一致；它是 Ultralytics 官方 HF 模型仓的权重，但**与 GitHub v8.4.0 资产不是同一 SHA-256**，不能写成逐字节相同。下载记录见 [`logs/download.txt`](logs/download.txt) 与 [`logs/github-assets-v8.4.0.json`](logs/github-assets-v8.4.0.json)。权重不入 git。
@@ -26,7 +26,7 @@
 
 ## 3. 冒烟（200 张 train，imgsz 640）
 
-- 抽样：固定 seed 42，从 train 的 3655 张中不放回抽 200 张；同一份 smoke 数据复用原 val 1476 张做验证（D 盘硬链接，不改原数据）。样本清单 [`smoke-sample.json`](smoke-sample.json)，其文件 SHA-256 `af5bfbb8313e16814828facffda9ded0f74882532d9753b25925438700e0c4b8`。新数据目录 `D:\datasets\wheat\e1_smoke_200`。
+- 抽样：固定 seed 42，从 train 的 3655 张中不放回抽 200 张；同一份 smoke 数据复用原 val 1476 张做验证（D 盘硬链接，不改原数据）。样本清单 [`smoke-sample.json`](smoke-sample.json)，其文件 SHA-256 `3bb452de70dac4e066bffc8481d423176cd1033fa9fb80af3b04002d329ae56d`。新数据目录 `D:\datasets\wheat\e1_smoke_200`。
 - 配置：`yolov8n.pt`、`epochs=1`、`imgsz=640`、`batch=8`、`device=cpu`、`workers=0`、`amp=False`、`cache=False`、`seed=42`、`deterministic=True`，项目目录 D 盘，`exist_ok=True`。参数归档 [`logs/smoke-args.yaml`](logs/smoke-args.yaml)。
 
 | 尝试 | wrapper 起止（+08:00） | wrapper 耗时 | 退出 | 完成轮数 | 观察 |
@@ -42,7 +42,7 @@
 
 - 首个冒烟启动记为训练阶段起点 18:59:12；至基线启动前，原锚定的 3 h 预算只剩 10232 s（170.53 min）。
 - 200 张训练 57.5 s，按图数线性外推全 train：`57.5 × 3655 / 200 = 1050.8 s`（约 17.5 min）。同一冒烟测到完整 val 1476 张耗时 134–177 s（最终验证 2:14，周期内首次验证 2:57）。
-- 因此选 `epochs=8`；即使按较慢验证估，每轮约 20 min，预计可在剩余预算内跑完。此次选择是预算估计，不保证收敛。运行参数见 [`logs/train-args.yaml`](logs/train-args.yaml)（SHA-256 `ce7598c9a507202daba42dcbbb2b585db45243d872b508c3e9250ae41d70d935`）。
+- 因此选 `epochs=8`；即使按较慢验证估，每轮约 20 min，预计可在剩余预算内跑完。此次选择是预算估计，不保证收敛。运行参数见 [`logs/train-args.yaml`](logs/train-args.yaml)（SHA-256 `2fc60edae900beb59702fd685716279d8c08d80e80a9cce3d1700a75f52adbfa`）。
 
 基线实际命令的关键参数（完整参数以归档 YAML 为准）：
 
@@ -79,7 +79,7 @@ scripts/train_yolo.py --model D:\datasets\wheat\weights\yolov8n.pt
 - 固定工作点：`conf=0.25`、`iou=0.6`（预测 NMS IoU）、`imgsz=640`、`batch=8`、`device=cpu`、`max_det=1000`、`augment=False`、`stream=True`。GT 框数 = 对应 `.txt` 的非空行数，空标签即 0；预测框数 = 每张图 `len(result.boxes)`。逐图现数 train/val/test 的 GT 最大值为 129/179/190，因此 `max_det=1000` 高于 val/test 的 GT 上限，见 [`logs/gt-count-summary.txt`](logs/gt-count-summary.txt)。
 - 对每张图配成 `(pred, gt)`。**MAE** = `mean(|pred−gt|)`，单位穗/图；**相对误差** = `100 × mean(|pred−gt| / max(gt,1))`，先逐图算再平均；空 GT 图分母取 1。
 - **R²**：逐图 `(pred, gt)` 作带截距的一元 OLS，以 `gt` 为因变量、`pred` 为自变量，`R² = 1 − SSE/SST = Pearson r²`。不是把全 split 的 pred/gt 求和后算集合聚合 R²。斜率/截距一并保存。
-- 脚本：[`scripts/evaluate_counts.py`](scripts/evaluate_counts.py)，SHA-256 `3285e1c1701f24e37dae5b5e1dc94b986940921b10ead95a2092091775f209b4`；逐图 2857 行见 [`per-image-counts.csv`](per-image-counts.csv)，SHA-256 `35b62d3c4947bf1de6482774372be5721fda8a424ebe059ae4d7dad65fc860a5`。证据日志 [`logs/eval-count-console.log`](logs/eval-count-console.log)、[`logs/eval-count-run-summary.json`](logs/eval-count-run-summary.json)。一次评估实际用了 1621.441 s（val 473.826 s、test 1107.654 s，受本机限速影响；不是训练耗时）。另用只读 `scripts/recheck_counts.py` 从逐图 CSV 独立重算 n、GT/pred 总数、MAE、相对误差、R²、斜率、截距，val/test 全部 PASS，见 [`logs/metrics-recheck.txt`](logs/metrics-recheck.txt)。
+- 脚本：[`scripts/evaluate_counts.py`](scripts/evaluate_counts.py)，SHA-256 `3285e1c1701f24e37dae5b5e1dc94b986940921b10ead95a2092091775f209b4`；逐图 2857 行见 [`per-image-counts.csv`](per-image-counts.csv)，SHA-256 `d18699381f0fa3441db074b3bc1a4a62b012e6f7445590345c8f55e0337ec7cd`。证据日志 [`logs/eval-count-console.log`](logs/eval-count-console.log)、[`logs/eval-count-run-summary.json`](logs/eval-count-run-summary.json)。一次评估实际用了 1621.441 s（val 473.826 s、test 1107.654 s，受本机限速影响；不是训练耗时）。另用只读 `scripts/recheck_counts.py` 从逐图 CSV 独立重算 n、GT/pred 总数、MAE、相对误差、R²、斜率、截距，val/test 全部 PASS，见 [`logs/metrics-recheck.txt`](logs/metrics-recheck.txt)。
 
 ## 6. 结果
 
@@ -90,13 +90,13 @@ scripts/train_yolo.py --model D:\datasets\wheat\weights\yolov8n.pt
 | val | 1476 | 44347 | 39025 | 4.638 | 15.437% | 0.783754 | 1.227078 | −2.398174 | −3.605691 |
 | test | 1381 | 67373 | 44647 | 18.248 | 78.150% | 0.691968 | 1.089175 | 13.573214 | −16.456191 |
 
-全精度、最大绝对误差与耗时等见 [`metrics.json`](metrics.json)（生成于 `2026-12-29T22:21:58+08:00`，脚本 SHA-256 在文件 `script.sha256`；top-level 文件 SHA-256 `1815720c78eed789ad409101e0ed9ebe7b9571074c6e298b22bf51a967b70c49`）。val/test 的预测总框数分别为 39025/44647，较 GT 44347/67373 偏低；test 明显更差，只作外域报告，未据此调阈值、轮次或检查点。该数字是**穗检测计数**，不是产量，也不是实收测产。
+全精度、最大绝对误差与耗时等见 [`metrics.json`](metrics.json)（生成于 `2026-12-29T22:21:58+08:00`，脚本 SHA-256 在文件 `script.sha256`；证据归档的 LF 版本文件 SHA-256 `2f8840fc5716bfe3cd2d5fa8c6ee0d969a1b3d08897f4dccfac90c95212a2e26`）。val/test 的预测总框数分别为 39025/44647，较 GT 44347/67373 偏低；test 明显更差，只作外域报告，未据此调阈值、轮次或检查点。该数字是**穗检测计数**，不是产量，也不是实收测产。
 
 ### 6.2 检测指标（与计数工作点分开）
 
 训练内 val 的第 4 轮：mAP@0.5 = 0.85569、mAP@0.5:0.95 = 0.45653，协议为 Ultralytics 训练验证默认。这与上面 `conf=0.25, iou=0.6` 的计数工作点不是同一协议。
 
-在第 4 轮检查点选定后，另用 Ultralytics 验证器只读评估一次 test（[`detection-test-metrics.json`](detection-test-metrics.json)，生成于 `2026-12-29T22:35:27+08:00`，SHA-256 `376a95921eb66e9da053c6b57027b1cc2b8513823a997645b3f48b9d93d67a2e`；脚本 SHA-256 `2a19af58c34c38650e50bfb4a6aa2397dbd5c556e43c6dd4a7e2a8591c54cdc9`）。该补充协议为 `conf=0.001`、NMS `iou=0.7`、`max_det=300`、`imgsz=640`、`batch=8`、`workers=0`、CPU、无 TTA；它是 mAP 的 Ultralytics 验证默认，不是用 test 调参：
+在第 4 轮检查点选定后，另用 Ultralytics 验证器只读评估一次 test（[`detection-test-metrics.json`](detection-test-metrics.json)，生成于 `2026-12-29T22:35:27+08:00`，SHA-256 `76a60b1a386722dd43739962a5d167437ba7ca1b0df362bda85b7e09c916bcd5`；脚本 SHA-256 `2a19af58c34c38650e50bfb4a6aa2397dbd5c556e43c6dd4a7e2a8591c54cdc9`）。该补充协议为 `conf=0.001`、NMS `iou=0.7`、`max_det=300`、`imgsz=640`、`batch=8`、`workers=0`、CPU、无 TTA；它是 mAP 的 Ultralytics 验证默认，不是用 test 调参：
 
 | 检测评估（与计数工作点分开） | Precision(B) | Recall(B) | mAP@0.5 | mAP@0.5:0.95 | 评估耗时 |
 |---|---:|---:|---:|---:|---:|
