@@ -1,0 +1,1270 @@
+{
+  "checked_at": "2026-12-30T17:22:49+08:00",
+  "dataset_root": "D:\\datasets\\wheat\\gwhd2021_yolo",
+  "audit_script": "C:\\Users\\Alan worker\\WorkBuddy\\小麦产量预估毕设\\wheat-yield-system\\experiments\\P0-0-healthcheck\\audit_data_quality.py",
+  "data_yaml_sha256": "39d45827722e60d00f249bbb64fdf2350f92761069443b082cb6b7af1d0e5c59",
+  "cache_files_present": [],
+  "splits": {
+    "train": {
+      "images": 3655,
+      "labels": 3655,
+      "boxes": 163651,
+      "empty_label_files": 50,
+      "empty_label_images": [
+        "01f03f3d36ed015f7b9cbf99af769ae8291a55e6784da6aad27a7d8d0126e445",
+        "01f4320e0ec2bc5c975acef52b65e1fb0d60eb799b4610ef85fd666d90899848",
+        "032d6a431f3609706829fcaa4e98d4e5b0430d182e9cf18c42c5b58de2d54b38",
+        "03712f2e2d5dc436c92583a572f3a708ebd17af1d35c43cfbdedfd672e33cb63",
+        "041e2003e4f0afef241d3e29c73ad00daed660cf16764672a749bd85b5ddd1f8",
+        "059a41e6b8db4d29360d9dd224690f788712bb3a979b5c3a8e27b5f5a6a57f59",
+        "0d3073caebfe132133c8680d7f20d02f4e93cd2cf98b975a31d3f0a8b56b9b1a",
+        "17528cba85011bb2c82d5e223407c0a2c599bc18f35b6d96459c80bca8e91200",
+        "21f04b07d4d68f487e557bcf0191abc87bee5df8603b8817cd8348ca5765045b",
+        "24f827e0bf0e86d0d18f779d28d2b197efbbe4932f76e45aa5b69caac3ecd3c4",
+        "30a42fe3f0d46cfed42efddae3f56908001d9207a62a454671f7d35739064b0a",
+        "33a097d6f71b674748685f72ec468f23961e3d6e8f8c4b6da497211adba76566",
+        "426ad8b887e5401c06b0346a66fc93d766a6ab5ebec36fbf5ae09ace6cb59a91",
+        "42a7f500a4627dab7f324613eca20dbcf33fe52c1cca24c353b923f5f1117e66",
+        "43338b7802c69c618c4a80089a23f339314da3e0d5b88b9f1cfe5682b58048f2",
+        "4998b3169efa9bd470fec95f2dc5ec3e9dbbe27e4293bebc75587e6a0d993fe6",
+        "4c74166eab5fd6de8d7d8cec60216d6b069ec499230fa4e6128f2d232ffc5936",
+        "5a69157772c5c0614a58e9be873c68d14111fa013594cf48e3b3591ace94f039",
+        "5aba771ffdafdc2460ecb00524239776068b77318e5704b1f33b43255b59009c",
+        "5b23c9f95572064c69c64b2887c465e63ea5c4923883497a64fd001e942d333f",
+        "5f2e86039679f282c25197019aba74f50e05dab270d6d8eae949354d6469ffb4",
+        "6513f833f9aecc3d3bc4d79aa679ce6feb186abee40847b790fc7461bd885e8c",
+        "6a1d21361961d632590a383a4af1994398638c8b7306adf7b7cccfdd5764f348",
+        "6b06b7b2a64a2bf87daa760f754b44efaaeb69da6454d6ee4f7c0c43b5a4b39d",
+        "78e150f1a72dc93691eb93c52795133e30e5d70a834f90ce01251746a4bb5224",
+        "8283b897a772102d7128ab6ff179bbf24f60e6cf8b6f9258ff72c15b13d96369",
+        "899d237a8b101212498178338d81eb53b3e612fd940b4023f80e6c75e0280062",
+        "923580d722536729e9d581c037733c9d8156f49ffdbec1980cb4f35c25f5b4f1",
+        "94791a3b189f5ad8db24a358c8b15f532ffcb5d1179e0a0fba3b1ca535c35ec9",
+        "98a0da6797cb23d93bbb019eee1b0a8f2e002dd83d8bdab3112a57c8fedb1aa6",
+        "98ff6b68cc0f1b8f762fe9808d65e5563e5b8a127a03def3d34273687c225cd0",
+        "9a29579a606f171b79ff7af09ead0a37d4841597b19380e4f462a46a1e8b530d",
+        "a6e543b7d5d9fc08057639a8bf7341f36314f645ce0ee4ba0c43104afac4af77",
+        "a74e9d01cbfe962668865b430239f235b5d709ae0069909c3e3124620ce71696",
+        "aadc3e8561452e30a2627ef73fbea7514ee23d12f94f7679a4fc75e74f678a9b",
+        "b0da3c6cb2f064d3b3cb80e12f2be9b668cf39451b15c2b96d484cc854d231ff",
+        "b591bca66f0a0f108cbebe856d9346f6e73cd39d42bc72d798503c5541c646f3",
+        "bcdc1d9aa54f018df9334d46189757fe5c602c912f98a08fa4df1ea03966c3c5",
+        "bf3e67a639c8c4ca3090a5ba1fc2ff95884d23934738dda208f696e16df32de7",
+        "c7b2d170e4f145de403b8cdc62b407ba362dfc3dbac10408e36a2986fbb9942e",
+        "c8c874ce3486b4e1044e63342e60c28d995bbe19fd6c1f1c986f1307671f8f67",
+        "cc9826fe6ce3737144dccf9dd082835c150936c6ca93686412971b928390a5fe",
+        "e03a8334143e2619113e40fc897e585d02cc17e5a2a37ed0c3f132b04869d443",
+        "e150b3fa653fb41cdcf75260bf01092463df2fb46cd3a694b57a6fb305257a6a",
+        "e94871e33dce42b24e6856286a6b2ceecf22812fd25bad19d79c445f94fad38d",
+        "e966dfbaa9bec815940faae79159e88be160cc5985e54de365e13bfe3edb8864",
+        "ebd21b6baf3729f74d5cc1f4c1466fbbc66033b19dfd8de45e0767904cee2182",
+        "ec94fc326509164888f22fa12d5e02c94e1c3b4a7efb5c1e79ae28534e073223",
+        "efee9ec4c2cb13d83af6205cc1f0a780168a530355c7e744e53ec89035ab223c",
+        "f07cb90928d4e5d69a5159225254c6a12342b4e9754762bbd4f6b1762312b1dd"
+      ],
+      "malformed_lines": 0,
+      "normalized_out_of_range": 0,
+      "zero_area": 0,
+      "dimensions": {
+        "1024x1024": 3655
+      },
+      "class_ids": {
+        "0": 163651
+      },
+      "out_of_bounds_boxes": 0,
+      "out_of_bounds_images": 0,
+      "out_of_bounds_overshoot_px": {
+        "min": null,
+        "max": null
+      },
+      "out_of_bounds_details": [],
+      "too_small_boxes": 0,
+      "too_small_images": 0,
+      "too_small_threshold_px": 2.0,
+      "too_small_details": [],
+      "borderline_2px_boxes": 0,
+      "borderline_2px_details": [],
+      "min_box_side_px": {
+        "width": 3.0,
+        "height": 4.0
+      }
+    },
+    "val": {
+      "images": 1476,
+      "labels": 1476,
+      "boxes": 44347,
+      "empty_label_files": 28,
+      "empty_label_images": [
+        "12d67a51855f65e4c32f32b11415b17a45d7be8a7a5dcf4c64e53003d134c68c",
+        "15a06356de5bac944d08459f85e9bad0cf49793aef5367337b32117dc2ebe852",
+        "199203ec8701790a27cfd43c19dc5e66ed09d343e4cf43aa0c74248adb63ba5b",
+        "39048a9b343741e2c0c9c2af4331208e79085c05d99cd950b7370e4e21505771",
+        "3fd23c9e8b167f34d2af12e714bf4924ad4303bc017386352e6aaf659d1f90ae",
+        "3fd77bd717f1609dd4b35b2847e85d0daf6c5f2edd9e8481bf18eca494364945",
+        "48691658253878f8827085e4ff17687a342df6e578907948cf15495536dee908",
+        "4f3c8dfb3f30b5cac0d520baf3540f31d33b00bc7e8d569024428b5ab40b7f2b",
+        "52c168894786db80d893ea9b945e5033484d8558d2d0dae6a1fcb8034c95307b",
+        "5a9604e74c01e6424309520d37dafbbcf228c33eebbaddfaa54e96a824b54667",
+        "6185d500419df7459c73941633034b689a6a3b8a908fdf7e311359befcb274fc",
+        "627bfa3d65def1d5cca242d2092e944ece270c6574a85e340806ccc60ede65e6",
+        "6f627f00acc415f992a9ec0fc1f946757e9669a5c58c4516fe245b0e54fcfa46",
+        "7290bd7680f618930f48b3ce8237caf9ab6a0eb62c4699a2c5508df37f074b2b",
+        "78424d6b8b0331ca29c5ee9af26410b045fcec3e74305eeb53a9c13a30a07965",
+        "a1be64df1d912b18c982ebc194325708656994764c48e2a21e00b8d6614513f7",
+        "a291142f6d0ec06ae6760d3a0f0a9cd5707979298d0de3fa03f7d212d841e1d1",
+        "abad5c8c4d0649b0a66d421504df223ab3e2102a23c160399f940ec6e31ba70a",
+        "aee8f6ea27339edf2d63c73a1e09e5f25cccf9e8322b2311b079d2db717e961c",
+        "ceb4e125ef785340d09d409dc70a506aa91659504ae428842b463cac87b7fa86",
+        "cf4ca458ff97979b00e4cabf80a26516b7d527efe982cea0cf84d0366db531b3",
+        "d8d7cc28f1187395b6e02e4941627e0e6161a4ec81ed8df111f642838eddcbab",
+        "dab53f4185371fd554d53f8183f7f3b5f164453f525d49127e92f825f39120ba",
+        "e9ff7cd8bf961ca3648783c8fa130b92f6595dddb05755eeb52c52d1318e7ca7",
+        "eb06204bac06538bf682cb44f6b9378604ffca2952d138067eb4b6ea97c6a8b8",
+        "ededc15032f7e17ff07070437d2b798ea50a11995b71087a554ab96434b1f936",
+        "eefbb52f32812c79549f3ac41b8c45514b624fe570180512e1c41e8ee9e29205",
+        "fd85f4fde1212a86050940229ae6f5cf36b5bd4df453c8fa256532050352df87"
+      ],
+      "malformed_lines": 0,
+      "normalized_out_of_range": 0,
+      "zero_area": 0,
+      "dimensions": {
+        "1024x1024": 1476
+      },
+      "class_ids": {
+        "0": 44347
+      },
+      "out_of_bounds_boxes": 0,
+      "out_of_bounds_images": 0,
+      "out_of_bounds_overshoot_px": {
+        "min": null,
+        "max": null
+      },
+      "out_of_bounds_details": [],
+      "too_small_boxes": 0,
+      "too_small_images": 0,
+      "too_small_threshold_px": 2.0,
+      "too_small_details": [],
+      "borderline_2px_boxes": 0,
+      "borderline_2px_details": [],
+      "min_box_side_px": {
+        "width": 7.999,
+        "height": 7.999
+      }
+    },
+    "test": {
+      "images": 1381,
+      "labels": 1381,
+      "boxes": 67373,
+      "empty_label_files": 47,
+      "empty_label_images": [
+        "00d02bac9f6d659045dce01e9595dff7ed7210ede60ed4e4a605d5b3553cc943",
+        "074517865504d621bd97b831b421fbf1349201745f03606f6ce7605fdea214fb",
+        "115059bb3f11b21678f44b4fd17326df6e4701afce2e27bf3c2ce3da8de825a2",
+        "12906c1e75f9d4742f697961678cc4db0d172389dbfec48fc8fd0d2e49dddbc0",
+        "24ced09f225f8606c584b0c777ee1cf96e71c0629365e3cc6d18bdcd5023efe2",
+        "260348c9fce2451022db95b0f3ea87a5be7b1bcd08c04bc78fa8f8b34a49b39f",
+        "28dba502f07be2f82618440a7d5464f4eba025c85084ec6915a7e7eec0bb9fd0",
+        "2bab9e139604101339a6cc5e7a7ac0fda1ec94bf3da876c9a8e5e629ea3e0785",
+        "3c56f10683bf71a7490c9c0d1fdc9d352833e4f7cb70e60942468899b2f1bf65",
+        "488db0b70cbdc3285f210ab1f4cae3104135720f0739762291126830ec76f7e6",
+        "4a7acd4614db7450d30615fce2303f5e60a132525f579956b2054aadbb98df67",
+        "50a60c9fa391ab5b74f0ff027eb9f47933139ae17aa30b9727842cccfafb1b21",
+        "5d31ce44edd6bb868b88300dc0b1e24f19cd9819acae031539e54fac3edeb9da",
+        "68e3ca1b4700a4d6fd2ad8ea11f30e316422991415f272147f3860bf1638c912",
+        "6cc29b0ac94e461ed08d09c0da9dad202c4e71b9b0f9d02d0e951e4b34013d8f",
+        "7766d1353a78b2f9df7fcb2baab9a8a03c7d415761946ff630c93a2b9fbaa9ef",
+        "7768e43d4f3324dc495b3961576b8939ac1ff262a741f1399c3a0567aa3e3bda",
+        "79802a53355ed8a0145c41c04c0e8530fb4e8da2089521f2a18c9b5570a0f848",
+        "7cecb64061fc5ad856523148f4c19a91a51093a2c0406442a88970519f7b85d1",
+        "7e03e5b3e57215d1a1850b3b7c7bbe9be924c5648d466bc83148e02fc08ea12b",
+        "8019232a4e2c4e5c16a4674cee677ecd894f57492a31d7d6ba9ce2dc9864c210",
+        "91554722b47f6fedd25920a6a5c5cb9c510bfc886a9956fff283f3acf66d609d",
+        "91e63e7c2e84328dce33fbe746097fac1b841d362a558ebe5e854087b81ca39b",
+        "93c029fe9f037deb156389ef511a62adddb53c2e6534e855b596ff73e64a5581",
+        "9bde2bc3a2041961afbea874465e71bab765454df77740a75eb759456d7d6df3",
+        "9ff94154faa0cdfee63f88f0d87aefbef02443a9c9286af3ae1eb52086169e6b",
+        "a76f2ea983c9224c6d08cda7c957e540ac0710cb07482526daf91828a8cac653",
+        "a981b3674d8fb6aaaab46b3bb7ad0bf52f8aca96032a69fcac43a72c462c7dd2",
+        "ad049a7f12381ae6b277078e69a7eebc2f5b49ebf99cbcaac02b51a463045f11",
+        "b03e71dd7b8d4a4bd968da281f4a7e584eccedb3f0ecdc70027202778e6a7a9b",
+        "b31ec878b6119db24e47a6e6cdb06ef7236a4e08340ac1b3088b730a599adfd7",
+        "b64763a8fbc68511a5b0c9fe4712d73724800e28af56ecf2958254505758ab34",
+        "bde4a702218bf4a6ab2d63813cea7237c9e0f777a61ac6023533e98bce515164",
+        "c0de3cb241b16e8cc79e03b38386c041e009e678c9f3eede61cdddaab4401846",
+        "c0e7e0f809e8844b2b6fc780472962e4b493c49ed4891d0c0cbcb4a3dc7e2467",
+        "cd77ed0632f3a5844cfb1ab23322ce5377c448b3bdca8b4cf9289ef676b94256",
+        "ce47e182ec256d74a337806e5ec4043d7185ad4441592ec039e7c5e9fcec084e",
+        "d02f356d8dee3ab7f8fdf5f1aaa54e1a7b9074a90b2e46fed98ea82f819de6ad",
+        "d2ce117b6dc52fc6acade9bdc72a39aceab4ea9255a58898c322ec78fb3d18a5",
+        "d47f493ba92b292378a1863a4b1ff9eb28d2efd95efe6b79e728d7c60b500db2",
+        "d7949e5d5ea292b62239a7d5464dfab76acce7692fddad8105891fb04e33acc2",
+        "e4401498c0dbad8c151d37cea0727a9e664ee195d2081f33d923575ad332e6ec",
+        "e4ba867d662c97078088b5aaa856e5bef0298d7b157f14552d3010d1167dda25",
+        "f95e9179528c283d53ab1a8a187dc9ec5a5d343061f1801644fa1b7755734109",
+        "fa83b0428ed32792dc485975ea9baddb32d1c621a02d97b6ce93d1e347a99656",
+        "fd115851a0da512cd5244457d0e11343100160ffca21cf02d98d53877bcbbad7",
+        "ff3dcc65f138882729e2c084adaabd8ad333bda8098012385f96312f2648c5fb"
+      ],
+      "malformed_lines": 0,
+      "normalized_out_of_range": 0,
+      "zero_area": 0,
+      "dimensions": {
+        "1024x1024": 1381
+      },
+      "class_ids": {
+        "0": 67373
+      },
+      "out_of_bounds_boxes": 19,
+      "out_of_bounds_images": 5,
+      "out_of_bounds_overshoot_px": {
+        "min": 1.0,
+        "max": 46.0
+      },
+      "out_of_bounds_details": [
+        {
+          "image": "0af5c1bc753619e4f5d504e5424d056af22954f04d50cd0d4a21682cfdd9a4dc.jpg",
+          "box_index": 2,
+          "cx": 1.0,
+          "cy": 0.091797,
+          "w": 0.023438,
+          "h": 0.039062,
+          "x1": 1012.0,
+          "y1": 74.0,
+          "x2": 1036.0,
+          "y2": 114.0,
+          "overshoot_px": 12.0
+        },
+        {
+          "image": "0af5c1bc753619e4f5d504e5424d056af22954f04d50cd0d4a21682cfdd9a4dc.jpg",
+          "box_index": 24,
+          "cx": 1.0,
+          "cy": 0.990723,
+          "w": 0.050781,
+          "h": 0.016602,
+          "x1": 998.0,
+          "y1": 1006.0,
+          "x2": 1050.0,
+          "y2": 1023.001,
+          "overshoot_px": 26.0
+        },
+        {
+          "image": "0af5c1bc753619e4f5d504e5424d056af22954f04d50cd0d4a21682cfdd9a4dc.jpg",
+          "box_index": 25,
+          "cx": 0.976562,
+          "cy": 0.841309,
+          "w": 0.064453,
+          "h": 0.079102,
+          "x1": 967.0,
+          "y1": 821.0,
+          "x2": 1032.999,
+          "y2": 902.001,
+          "overshoot_px": 9.0
+        },
+        {
+          "image": "0af5c1bc753619e4f5d504e5424d056af22954f04d50cd0d4a21682cfdd9a4dc.jpg",
+          "box_index": 26,
+          "cx": 1.0,
+          "cy": 0.922852,
+          "w": 0.037109,
+          "h": 0.087891,
+          "x1": 1005.0,
+          "y1": 900.0,
+          "x2": 1043.0,
+          "y2": 990.001,
+          "overshoot_px": 19.0
+        },
+        {
+          "image": "0af5c1bc753619e4f5d504e5424d056af22954f04d50cd0d4a21682cfdd9a4dc.jpg",
+          "box_index": 27,
+          "cx": 1.0,
+          "cy": 0.86084,
+          "w": 0.027344,
+          "h": 0.092773,
+          "x1": 1010.0,
+          "y1": 834.0,
+          "x2": 1038.0,
+          "y2": 929.0,
+          "overshoot_px": 14.0
+        },
+        {
+          "image": "0af5c1bc753619e4f5d504e5424d056af22954f04d50cd0d4a21682cfdd9a4dc.jpg",
+          "box_index": 30,
+          "cx": 1.0,
+          "cy": 0.649414,
+          "w": 0.018555,
+          "h": 0.044922,
+          "x1": 1014.5,
+          "y1": 642.0,
+          "x2": 1033.5,
+          "y2": 688.0,
+          "overshoot_px": 9.5
+        },
+        {
+          "image": "0af5c1bc753619e4f5d504e5424d056af22954f04d50cd0d4a21682cfdd9a4dc.jpg",
+          "box_index": 33,
+          "cx": 1.0,
+          "cy": 0.496582,
+          "w": 0.032227,
+          "h": 0.043945,
+          "x1": 1007.5,
+          "y1": 486.0,
+          "x2": 1040.5,
+          "y2": 531.0,
+          "overshoot_px": 16.5
+        },
+        {
+          "image": "0af5c1bc753619e4f5d504e5424d056af22954f04d50cd0d4a21682cfdd9a4dc.jpg",
+          "box_index": 34,
+          "cx": 1.0,
+          "cy": 0.407227,
+          "w": 0.048828,
+          "h": 0.037109,
+          "x1": 999.0,
+          "y1": 398.001,
+          "x2": 1049.0,
+          "y2": 436.0,
+          "overshoot_px": 25.0
+        },
+        {
+          "image": "0af5c1bc753619e4f5d504e5424d056af22954f04d50cd0d4a21682cfdd9a4dc.jpg",
+          "box_index": 36,
+          "cx": 0.986328,
+          "cy": 0.442383,
+          "w": 0.039062,
+          "h": 0.027344,
+          "x1": 990.0,
+          "y1": 439.0,
+          "x2": 1030.0,
+          "y2": 467.0,
+          "overshoot_px": 6.0
+        },
+        {
+          "image": "0af5c1bc753619e4f5d504e5424d056af22954f04d50cd0d4a21682cfdd9a4dc.jpg",
+          "box_index": 54,
+          "cx": 0.979004,
+          "cy": 0.257812,
+          "w": 0.100586,
+          "h": 0.099609,
+          "x1": 951.0,
+          "y1": 213.0,
+          "x2": 1054.0,
+          "y2": 314.999,
+          "overshoot_px": 30.0
+        },
+        {
+          "image": "0ca12ceda4a040775254a668b3276cf51108be03fffbde62bc21d44b53f252da.jpg",
+          "box_index": 4,
+          "cx": 0.970215,
+          "cy": 0.01709,
+          "w": 0.06543,
+          "h": 0.03418,
+          "x1": 960.0,
+          "y1": 0.0,
+          "x2": 1027.0,
+          "y2": 35.0,
+          "overshoot_px": 3.0
+        },
+        {
+          "image": "4c9c82eeefaaa8b3b7300561820274c0ff576b47ada9239862f4a295cbdb18b7.jpg",
+          "box_index": 7,
+          "cx": 1.0,
+          "cy": 0.672363,
+          "w": 0.018555,
+          "h": 0.063477,
+          "x1": 1014.5,
+          "y1": 655.999,
+          "x2": 1033.5,
+          "y2": 721.0,
+          "overshoot_px": 9.5
+        },
+        {
+          "image": "4c9c82eeefaaa8b3b7300561820274c0ff576b47ada9239862f4a295cbdb18b7.jpg",
+          "box_index": 14,
+          "cx": 1.0,
+          "cy": 0.121582,
+          "w": 0.071289,
+          "h": 0.057617,
+          "x1": 987.5,
+          "y1": 95.0,
+          "x2": 1060.5,
+          "y2": 154.0,
+          "overshoot_px": 36.5
+        },
+        {
+          "image": "4c9c82eeefaaa8b3b7300561820274c0ff576b47ada9239862f4a295cbdb18b7.jpg",
+          "box_index": 17,
+          "cx": 0.998535,
+          "cy": 0.389648,
+          "w": 0.092773,
+          "h": 0.033203,
+          "x1": 975.0,
+          "y1": 382.0,
+          "x2": 1070.0,
+          "y2": 415.999,
+          "overshoot_px": 46.0
+        },
+        {
+          "image": "4c9c82eeefaaa8b3b7300561820274c0ff576b47ada9239862f4a295cbdb18b7.jpg",
+          "box_index": 29,
+          "cx": 0.957031,
+          "cy": 0.621094,
+          "w": 0.175781,
+          "h": 0.0625,
+          "x1": 890.0,
+          "y1": 604.0,
+          "x2": 1070.0,
+          "y2": 668.0,
+          "overshoot_px": 46.0
+        },
+        {
+          "image": "6be51c1a5132034427ecabaafa679fcac7c8f95e05a595df69401766b90d7890.jpg",
+          "box_index": 21,
+          "cx": 1.0,
+          "cy": 0.628906,
+          "w": 0.087891,
+          "h": 0.078125,
+          "x1": 979.0,
+          "y1": 604.0,
+          "x2": 1069.0,
+          "y2": 684.0,
+          "overshoot_px": 45.0
+        },
+        {
+          "image": "6be51c1a5132034427ecabaafa679fcac7c8f95e05a595df69401766b90d7890.jpg",
+          "box_index": 22,
+          "cx": 1.0,
+          "cy": 0.583984,
+          "w": 0.044922,
+          "h": 0.091797,
+          "x1": 1001.0,
+          "y1": 551.0,
+          "x2": 1047.0,
+          "y2": 645.0,
+          "overshoot_px": 23.0
+        },
+        {
+          "image": "6be51c1a5132034427ecabaafa679fcac7c8f95e05a595df69401766b90d7890.jpg",
+          "box_index": 23,
+          "cx": 1.0,
+          "cy": 0.507812,
+          "w": 0.041016,
+          "h": 0.072266,
+          "x1": 1003.0,
+          "y1": 482.999,
+          "x2": 1045.0,
+          "y2": 557.0,
+          "overshoot_px": 21.0
+        },
+        {
+          "image": "7228cb212d5496d80c4d3b4b5ffb61206d2ff1e8a4da739aeb8b137454797c51.jpg",
+          "box_index": 3,
+          "cx": 0.962402,
+          "cy": 0.193359,
+          "w": 0.077148,
+          "h": 0.0625,
+          "x1": 946.0,
+          "y1": 166.0,
+          "x2": 1024.999,
+          "y2": 230.0,
+          "overshoot_px": 1.0
+        }
+      ],
+      "too_small_boxes": 3,
+      "too_small_images": 2,
+      "too_small_threshold_px": 2.0,
+      "too_small_details": [
+        {
+          "image": "497f9dd3e34f946e46ebfafca71ac763d5a1adf4ad8db288b11e2240a13d4908.jpg",
+          "box_index": 59,
+          "w_px": 1.0,
+          "h_px": 3.0,
+          "min_side_px": 1.0
+        },
+        {
+          "image": "ad0d94309c53fab42484e0c3c5f83ac1e56cb5dd2f9d4305169bb8c72cf2bcb8.jpg",
+          "box_index": 2,
+          "w_px": 39.999,
+          "h_px": 1.0,
+          "min_side_px": 1.0
+        },
+        {
+          "image": "ad0d94309c53fab42484e0c3c5f83ac1e56cb5dd2f9d4305169bb8c72cf2bcb8.jpg",
+          "box_index": 4,
+          "w_px": 1.0,
+          "h_px": 30.0,
+          "min_side_px": 1.0
+        }
+      ],
+      "borderline_2px_boxes": 2,
+      "borderline_2px_details": [
+        {
+          "image": "0c34ef42ad0bfabb334f745d4e3ba7eac85556314402fc500221373d4ddcfed6.jpg",
+          "box_index": 82,
+          "w_px": 16.0,
+          "h_px": 2.0,
+          "min_side_px": 2.0
+        },
+        {
+          "image": "7208471c829b3cee78ed6b7f5d6d61d114917f0d39c63fdcf5ccd5cb34f31fb3.jpg",
+          "box_index": 9,
+          "w_px": 2.0,
+          "h_px": 70.0,
+          "min_side_px": 2.0
+        }
+      ],
+      "min_box_side_px": {
+        "width": 1.0,
+        "height": 1.0
+      }
+    }
+  },
+  "totals": {
+    "images": 6512,
+    "labels": 6512,
+    "boxes": 275371,
+    "empty_label_files": 125,
+    "out_of_bounds_boxes": 19,
+    "out_of_bounds_images": 5,
+    "too_small_boxes": 3
+  },
+  "duplicates": {
+    "image_count_hashed": 6511,
+    "duplicate_groups": [
+      {
+        "md5": "2b0001a1657db3c0b5a395e62b0bd2fa",
+        "count": 2,
+        "entries": [
+          {
+            "split": "test",
+            "image": "12906c1e75f9d4742f697961678cc4db0d172389dbfec48fc8fd0d2e49dddbc0.jpg",
+            "bytes": 309150
+          },
+          {
+            "split": "test",
+            "image": "d747d8ff8dda97f935792d36fd8d6cb94f7b72a0e402b6a2419c3974db5f0e58.jpg",
+            "bytes": 309150
+          }
+        ],
+        "label_boxes": {
+          "12906c1e75f9d4742f697961678cc4db0d172389dbfec48fc8fd0d2e49dddbc0.jpg": 0,
+          "d747d8ff8dda97f935792d36fd8d6cb94f7b72a0e402b6a2419c3974db5f0e58.jpg": 1
+        },
+        "sha256": "822c129275af93bbb58d106493ca019aaa6dea5fe038f0c1198bc564b282f2e8"
+      }
+    ],
+    "duplicate_pairs": 1,
+    "cross_split_duplicate_groups": []
+  },
+  "metadata": {
+    "rows": 6512,
+    "sum_n_heads": 275371,
+    "rows_disagreeing_with_label_line_count": 0,
+    "split_totals": {
+      "train": 3655,
+      "val": 1476,
+      "test": 1381
+    },
+    "country_counts": {
+      "train": {
+        "France": 2266,
+        "Switzerland": 747,
+        "UK": 432,
+        "Norway": 180,
+        "Belgium": 30
+      },
+      "val": {
+        "Japan": 1114,
+        "Canada": 200,
+        "Australia": 142,
+        "China": 20
+      },
+      "test": {
+        "US": 605,
+        "Australia": 281,
+        "Mexico": 205,
+        "China": 200,
+        "Japan": 60,
+        "Sudan": 30
+      }
+    },
+    "domain_counts": {
+      "train": {
+        "ETHZ_1": 747,
+        "Arvalis_3": 588,
+        "Arvalis_5": 448,
+        "Rres_1": 432,
+        "Arvalis_2": 401,
+        "Arvalis_4": 204,
+        "Inrae_1": 176,
+        "Arvalis_6": 160,
+        "NMBU_2": 98,
+        "NMBU_1": 82,
+        "Arvalis_1": 66,
+        "Arvalis_11": 60,
+        "Arvalis_10": 58,
+        "Arvalis_9": 32,
+        "ULiège-GxABT_1": 30,
+        "Arvalis_12": 29,
+        "Arvalis_7": 24,
+        "Arvalis_8": 20
+      },
+      "val": {
+        "Utokyo_1": 538,
+        "Utokyo_2": 456,
+        "Usask_1": 200,
+        "Utokyo_3": 120,
+        "UQ_4": 30,
+        "UQ_5": 30,
+        "UQ_6": 30,
+        "UQ_1": 22,
+        "NAU_1": 20,
+        "UQ_2": 16,
+        "UQ_3": 14
+      },
+      "test": {
+        "Terraref_1": 144,
+        "Terraref_2": 106,
+        "UQ_10": 106,
+        "KSU_1": 100,
+        "KSU_2": 100,
+        "NAU_2": 100,
+        "NAU_3": 100,
+        "KSU_3": 95,
+        "UQ_11": 84,
+        "CIMMYT_2": 77,
+        "CIMMYT_1": 68,
+        "CIMMYT_3": 60,
+        "KSU_4": 60,
+        "Ukyoto_1": 60,
+        "UQ_8": 41,
+        "UQ_9": 33,
+        "ARC_1": 30,
+        "UQ_7": 17
+      }
+    },
+    "domain_to_country": {
+      "ARC_1": {
+        "Sudan": 30
+      },
+      "Arvalis_1": {
+        "France": 66
+      },
+      "Arvalis_10": {
+        "France": 58
+      },
+      "Arvalis_11": {
+        "France": 60
+      },
+      "Arvalis_12": {
+        "France": 29
+      },
+      "Arvalis_2": {
+        "France": 401
+      },
+      "Arvalis_3": {
+        "France": 588
+      },
+      "Arvalis_4": {
+        "France": 204
+      },
+      "Arvalis_5": {
+        "France": 448
+      },
+      "Arvalis_6": {
+        "France": 160
+      },
+      "Arvalis_7": {
+        "France": 24
+      },
+      "Arvalis_8": {
+        "France": 20
+      },
+      "Arvalis_9": {
+        "France": 32
+      },
+      "CIMMYT_1": {
+        "Mexico": 68
+      },
+      "CIMMYT_2": {
+        "Mexico": 77
+      },
+      "CIMMYT_3": {
+        "Mexico": 60
+      },
+      "ETHZ_1": {
+        "Switzerland": 747
+      },
+      "Inrae_1": {
+        "France": 176
+      },
+      "KSU_1": {
+        "US": 100
+      },
+      "KSU_2": {
+        "US": 100
+      },
+      "KSU_3": {
+        "US": 95
+      },
+      "KSU_4": {
+        "US": 60
+      },
+      "NAU_1": {
+        "China": 20
+      },
+      "NAU_2": {
+        "China": 100
+      },
+      "NAU_3": {
+        "China": 100
+      },
+      "NMBU_1": {
+        "Norway": 82
+      },
+      "NMBU_2": {
+        "Norway": 98
+      },
+      "Rres_1": {
+        "UK": 432
+      },
+      "Terraref_1": {
+        "US": 144
+      },
+      "Terraref_2": {
+        "US": 106
+      },
+      "ULiège-GxABT_1": {
+        "Belgium": 30
+      },
+      "UQ_1": {
+        "Australia": 22
+      },
+      "UQ_10": {
+        "Australia": 106
+      },
+      "UQ_11": {
+        "Australia": 84
+      },
+      "UQ_2": {
+        "Australia": 16
+      },
+      "UQ_3": {
+        "Australia": 14
+      },
+      "UQ_4": {
+        "Australia": 30
+      },
+      "UQ_5": {
+        "Australia": 30
+      },
+      "UQ_6": {
+        "Australia": 30
+      },
+      "UQ_7": {
+        "Australia": 17
+      },
+      "UQ_8": {
+        "Australia": 41
+      },
+      "UQ_9": {
+        "Australia": 33
+      },
+      "Ukyoto_1": {
+        "Japan": 60
+      },
+      "Usask_1": {
+        "Canada": 200
+      },
+      "Utokyo_1": {
+        "Japan": 538
+      },
+      "Utokyo_2": {
+        "Japan": 456
+      },
+      "Utokyo_3": {
+        "Japan": 120
+      }
+    },
+    "shares": {
+      "train_france_pct": 61.997,
+      "train_france_images": 2266,
+      "train_belgium_images": 30,
+      "val_japan_pct": 75.474,
+      "val_japan_images": 1114,
+      "test_china_images": 200
+    },
+    "val_japan_domains": {
+      "Utokyo_3": 120,
+      "Utokyo_1": 538,
+      "Utokyo_2": 456
+    },
+    "val_japan_all_utokyo": true,
+    "domain_overlap": {
+      "train_val": {},
+      "train_test": {},
+      "val_test": {}
+    },
+    "country_overlap": {
+      "train_val": [],
+      "train_test": [],
+      "val_test": [
+        "Australia",
+        "China",
+        "Japan"
+      ]
+    },
+    "min_train_domain": {
+      "domain": "Arvalis_8",
+      "images": 20
+    },
+    "min_overall_domain": {
+      "split": "val",
+      "domain": "UQ_3",
+      "images": 14
+    }
+  },
+  "e1_counts": {
+    "per_split": {
+      "val": {
+        "n_images": 1476,
+        "gt_boxes_total": 44347,
+        "pred_boxes_total": 40998,
+        "abs_error_total": 5619,
+        "mae_recomputed": 3.806911,
+        "relative_error_pct_recomputed": 12.962454,
+        "r2_recomputed": 0.841269,
+        "mae_metrics_json": 3.8069105691056913,
+        "rel_pct_metrics_json": 12.962454243750228,
+        "r2_metrics_json": 0.8412690755696417,
+        "empty_gt_images": 28,
+        "empty_gt_abs_error_share_pct": 0.4271,
+        "empty_gt_mae_contribution": 0.01626,
+        "empty_gt_mae_share_pct": 0.4271
+      },
+      "test": {
+        "n_images": 1381,
+        "gt_boxes_total": 67373,
+        "pred_boxes_total": 46708,
+        "abs_error_total": 21767,
+        "mae_recomputed": 15.761767,
+        "relative_error_pct_recomputed": 54.590036,
+        "r2_recomputed": 0.815398,
+        "mae_metrics_json": 15.761766835626357,
+        "rel_pct_metrics_json": 54.5900364789902,
+        "r2_metrics_json": 0.8153981449491741,
+        "empty_gt_images": 47,
+        "empty_gt_abs_error_share_pct": 0.928,
+        "empty_gt_mae_contribution": 0.146271,
+        "empty_gt_mae_share_pct": 0.928
+      }
+    },
+    "pairs_rows": 2857,
+    "metrics_generated_at": "2026-12-30T14:52:17+08:00",
+    "data_root": "D:\\datasets\\wheat\\gwhd2021_yolo",
+    "duplicate_pair_rows": [
+      {
+        "split": "test",
+        "image": "12906c1e75f9d4742f697961678cc4db0d172389dbfec48fc8fd0d2e49dddbc0.jpg",
+        "gt": 0,
+        "pred": 0,
+        "abs_error": 0
+      },
+      {
+        "split": "test",
+        "image": "d747d8ff8dda97f935792d36fd8d6cb94f7b72a0e402b6a2419c3974db5f0e58.jpg",
+        "gt": 1,
+        "pred": 0,
+        "abs_error": 1
+      }
+    ],
+    "duplicate_pair_abs_error": 1,
+    "duplicate_pair_abs_error_share_pct": 0.0046
+  },
+  "e1_detection_log": {
+    "log_tail_all_line": [
+      "1381",
+      "67372",
+      "0.78",
+      "0.583",
+      "0.647",
+      "0.289"
+    ],
+    "instances_reported": 67372,
+    "images_reported": 1381,
+    "metrics_json": {
+      "mAP50_B": 0.6469589700014936,
+      "mAP50_95_B": 0.28899263385840024,
+      "precision_B": 0.7799028164505436,
+      "recall_B": 0.5825862376061272
+    }
+  },
+  "copies": {
+    "original_odplatform_path_exists": false,
+    "archive_copy": {
+      "archive_exists": true,
+      "path": "D:\\ODPlatform_小麦训练归档\\data\\raw\\gwhd2021_yolo",
+      "working_files": 13027,
+      "archive_files": 13025,
+      "common_files": 13025,
+      "samefile_sampled": 5,
+      "samefile_sample_count": 0,
+      "non_image_files_md5_compared": 6513,
+      "image_size_mismatch": 0,
+      "only_in_working": [
+        "gwhd2021_metadata.csv",
+        "summary.md"
+      ],
+      "only_in_archive": [],
+      "content_mismatches": [],
+      "content_mismatch_count": 0,
+      "identical_on_common_files": true
+    },
+    "smoke_subset": {
+      "exists": true,
+      "path": "D:\\datasets\\wheat\\e1_smoke_200",
+      "hardlinked_files": 3352,
+      "separate_files": 0,
+      "per_kind": {
+        "images": {
+          "hardlinked": 1676,
+          "separate_files": 0
+        },
+        "labels": {
+          "hardlinked": 1676,
+          "separate_files": 0
+        }
+      },
+      "missing_targets": [],
+      "sample_image_nlink": 3,
+      "data_yaml_samefile": false
+    }
+  },
+  "archived_snapshot": {
+    "root": "D:\\ODPlatform_小麦训练归档\\data\\processed\\gwhd2021\\2366b6be2328",
+    "exists": true,
+    "version": "2366b6be2328",
+    "version_dirs": [
+      "export"
+    ],
+    "created_at": "2026-12-29T15:38:24+08:00",
+    "split_method": "preset",
+    "counts": {
+      "train": {
+        "images": 3655,
+        "objects": {
+          "wheat_head": 163651
+        }
+      },
+      "val": {
+        "images": 1476,
+        "objects": {
+          "wheat_head": 44347
+        }
+      },
+      "test": {
+        "images": 1381,
+        "objects": {
+          "wheat_head": 67373
+        }
+      }
+    },
+    "quality_summary": {
+      "error": 0,
+      "warning": 23,
+      "info": 0
+    },
+    "settings_boxes_min_size": 2.0,
+    "fingerprints": {
+      "raw": "fp1:sha256:3f9e45c037fc759a3f3e0527bfaeaee7126d07032d4839837749240c41fcec33",
+      "dataset": "fp1:sha256:3e72d483351b794b9e459e199bb8a557263e644453e10a235767150afa75ea1f",
+      "split": "fp1:sha256:46e5e3425fbde4372b3f282d8603e2728baba97fd158c41757c6f5fcdd6eff9b",
+      "processed": "fp1:sha256:2366b6be232854b81e3950ebc89b361f1484e42a98021b6b87822642540fa413",
+      "export": "fp1:sha256:eb7ceef376db4ca50d244c42c97357e534fc777f379e4f78419b420191908254"
+    },
+    "dataset_json_path": "D:\\ODPlatform_小麦训练归档\\data\\processed\\gwhd2021\\2366b6be2328\\dataset.json",
+    "report_json_path": "D:\\ODPlatform_小麦训练归档\\runs\\gwhd2021\\data\\20261229-153032-561d\\report.json",
+    "report_summary": {
+      "error": 0,
+      "warning": 23,
+      "info": 0
+    },
+    "report_issue_counts": {
+      "duplicate": 1,
+      "out_of_bounds": 19,
+      "too_small": 3
+    },
+    "report_issues": [
+      {
+        "check": "boxes",
+        "code": "out_of_bounds",
+        "severity": "warning",
+        "message": "第 2 个框超出图片 12 像素",
+        "sample": "test/0af5c1bc753619e4f5d504e5424d056af22954f04d50cd0d4a21682cfdd9a4dc.jpg",
+        "target": 1,
+        "action": "clip_box"
+      },
+      {
+        "check": "boxes",
+        "code": "out_of_bounds",
+        "severity": "warning",
+        "message": "第 24 个框超出图片 26 像素",
+        "sample": "test/0af5c1bc753619e4f5d504e5424d056af22954f04d50cd0d4a21682cfdd9a4dc.jpg",
+        "target": 23,
+        "action": "clip_box"
+      },
+      {
+        "check": "boxes",
+        "code": "out_of_bounds",
+        "severity": "warning",
+        "message": "第 25 个框超出图片 9 像素",
+        "sample": "test/0af5c1bc753619e4f5d504e5424d056af22954f04d50cd0d4a21682cfdd9a4dc.jpg",
+        "target": 24,
+        "action": "clip_box"
+      },
+      {
+        "check": "boxes",
+        "code": "out_of_bounds",
+        "severity": "warning",
+        "message": "第 26 个框超出图片 19 像素",
+        "sample": "test/0af5c1bc753619e4f5d504e5424d056af22954f04d50cd0d4a21682cfdd9a4dc.jpg",
+        "target": 25,
+        "action": "clip_box"
+      },
+      {
+        "check": "boxes",
+        "code": "out_of_bounds",
+        "severity": "warning",
+        "message": "第 27 个框超出图片 14 像素",
+        "sample": "test/0af5c1bc753619e4f5d504e5424d056af22954f04d50cd0d4a21682cfdd9a4dc.jpg",
+        "target": 26,
+        "action": "clip_box"
+      },
+      {
+        "check": "boxes",
+        "code": "out_of_bounds",
+        "severity": "warning",
+        "message": "第 30 个框超出图片 9.5 像素",
+        "sample": "test/0af5c1bc753619e4f5d504e5424d056af22954f04d50cd0d4a21682cfdd9a4dc.jpg",
+        "target": 29,
+        "action": "clip_box"
+      },
+      {
+        "check": "boxes",
+        "code": "out_of_bounds",
+        "severity": "warning",
+        "message": "第 33 个框超出图片 16.5 像素",
+        "sample": "test/0af5c1bc753619e4f5d504e5424d056af22954f04d50cd0d4a21682cfdd9a4dc.jpg",
+        "target": 32,
+        "action": "clip_box"
+      },
+      {
+        "check": "boxes",
+        "code": "out_of_bounds",
+        "severity": "warning",
+        "message": "第 34 个框超出图片 25 像素",
+        "sample": "test/0af5c1bc753619e4f5d504e5424d056af22954f04d50cd0d4a21682cfdd9a4dc.jpg",
+        "target": 33,
+        "action": "clip_box"
+      },
+      {
+        "check": "boxes",
+        "code": "out_of_bounds",
+        "severity": "warning",
+        "message": "第 36 个框超出图片 6 像素",
+        "sample": "test/0af5c1bc753619e4f5d504e5424d056af22954f04d50cd0d4a21682cfdd9a4dc.jpg",
+        "target": 35,
+        "action": "clip_box"
+      },
+      {
+        "check": "boxes",
+        "code": "out_of_bounds",
+        "severity": "warning",
+        "message": "第 54 个框超出图片 30 像素",
+        "sample": "test/0af5c1bc753619e4f5d504e5424d056af22954f04d50cd0d4a21682cfdd9a4dc.jpg",
+        "target": 53,
+        "action": "clip_box"
+      },
+      {
+        "check": "boxes",
+        "code": "out_of_bounds",
+        "severity": "warning",
+        "message": "第 4 个框超出图片 3 像素",
+        "sample": "test/0ca12ceda4a040775254a668b3276cf51108be03fffbde62bc21d44b53f252da.jpg",
+        "target": 3,
+        "action": "clip_box"
+      },
+      {
+        "check": "boxes",
+        "code": "too_small",
+        "severity": "warning",
+        "message": "第 59 个框只有 1×3 像素（小于 2）",
+        "sample": "test/497f9dd3e34f946e46ebfafca71ac763d5a1adf4ad8db288b11e2240a13d4908.jpg",
+        "target": 58,
+        "action": "drop_object"
+      },
+      {
+        "check": "boxes",
+        "code": "out_of_bounds",
+        "severity": "warning",
+        "message": "第 7 个框超出图片 9.5 像素",
+        "sample": "test/4c9c82eeefaaa8b3b7300561820274c0ff576b47ada9239862f4a295cbdb18b7.jpg",
+        "target": 6,
+        "action": "clip_box"
+      },
+      {
+        "check": "boxes",
+        "code": "out_of_bounds",
+        "severity": "warning",
+        "message": "第 14 个框超出图片 36.5 像素",
+        "sample": "test/4c9c82eeefaaa8b3b7300561820274c0ff576b47ada9239862f4a295cbdb18b7.jpg",
+        "target": 13,
+        "action": "clip_box"
+      },
+      {
+        "check": "boxes",
+        "code": "out_of_bounds",
+        "severity": "warning",
+        "message": "第 17 个框超出图片 46 像素",
+        "sample": "test/4c9c82eeefaaa8b3b7300561820274c0ff576b47ada9239862f4a295cbdb18b7.jpg",
+        "target": 16,
+        "action": "clip_box"
+      },
+      {
+        "check": "boxes",
+        "code": "out_of_bounds",
+        "severity": "warning",
+        "message": "第 29 个框超出图片 46 像素",
+        "sample": "test/4c9c82eeefaaa8b3b7300561820274c0ff576b47ada9239862f4a295cbdb18b7.jpg",
+        "target": 28,
+        "action": "clip_box"
+      },
+      {
+        "check": "boxes",
+        "code": "out_of_bounds",
+        "severity": "warning",
+        "message": "第 21 个框超出图片 45 像素",
+        "sample": "test/6be51c1a5132034427ecabaafa679fcac7c8f95e05a595df69401766b90d7890.jpg",
+        "target": 20,
+        "action": "clip_box"
+      },
+      {
+        "check": "boxes",
+        "code": "out_of_bounds",
+        "severity": "warning",
+        "message": "第 22 个框超出图片 23 像素",
+        "sample": "test/6be51c1a5132034427ecabaafa679fcac7c8f95e05a595df69401766b90d7890.jpg",
+        "target": 21,
+        "action": "clip_box"
+      },
+      {
+        "check": "boxes",
+        "code": "out_of_bounds",
+        "severity": "warning",
+        "message": "第 23 个框超出图片 21 像素",
+        "sample": "test/6be51c1a5132034427ecabaafa679fcac7c8f95e05a595df69401766b90d7890.jpg",
+        "target": 22,
+        "action": "clip_box"
+      },
+      {
+        "check": "boxes",
+        "code": "out_of_bounds",
+        "severity": "warning",
+        "message": "第 3 个框超出图片 1 像素",
+        "sample": "test/7228cb212d5496d80c4d3b4b5ffb61206d2ff1e8a4da739aeb8b137454797c51.jpg",
+        "target": 2,
+        "action": "clip_box"
+      },
+      {
+        "check": "boxes",
+        "code": "too_small",
+        "severity": "warning",
+        "message": "第 2 个框只有 40×1 像素（小于 2）",
+        "sample": "test/ad0d94309c53fab42484e0c3c5f83ac1e56cb5dd2f9d4305169bb8c72cf2bcb8.jpg",
+        "target": 1,
+        "action": "drop_object"
+      },
+      {
+        "check": "boxes",
+        "code": "too_small",
+        "severity": "warning",
+        "message": "第 4 个框只有 1×30 像素（小于 2）",
+        "sample": "test/ad0d94309c53fab42484e0c3c5f83ac1e56cb5dd2f9d4305169bb8c72cf2bcb8.jpg",
+        "target": 3,
+        "action": "drop_object"
+      },
+      {
+        "check": "duplicates",
+        "code": "duplicate",
+        "severity": "warning",
+        "message": "与 test/12906c1e75f9d4742f697961678cc4db0d172389dbfec48fc8fd0d2e49dddbc0.jpg 内容完全相同",
+        "sample": "test/d747d8ff8dda97f935792d36fd8d6cb94f7b72a0e402b6a2419c3974db5f0e58.jpg",
+        "action": "drop_sample"
+      }
+    ]
+  },
+  "headline": {
+    "oob_images_test": [
+      "0af5c1bc753619e4f5d504e5424d056af22954f04d50cd0d4a21682cfdd9a4dc.jpg",
+      "0ca12ceda4a040775254a668b3276cf51108be03fffbde62bc21d44b53f252da.jpg",
+      "4c9c82eeefaaa8b3b7300561820274c0ff576b47ada9239862f4a295cbdb18b7.jpg",
+      "6be51c1a5132034427ecabaafa679fcac7c8f95e05a595df69401766b90d7890.jpg",
+      "7228cb212d5496d80c4d3b4b5ffb61206d2ff1e8a4da739aeb8b137454797c51.jpg"
+    ],
+    "oob_example_0af5": [
+      {
+        "image": "0af5c1bc753619e4f5d504e5424d056af22954f04d50cd0d4a21682cfdd9a4dc.jpg",
+        "box_index": 2,
+        "cx": 1.0,
+        "cy": 0.091797,
+        "w": 0.023438,
+        "h": 0.039062,
+        "x1": 1012.0,
+        "y1": 74.0,
+        "x2": 1036.0,
+        "y2": 114.0,
+        "overshoot_px": 12.0
+      }
+    ],
+    "too_small_test": [
+      {
+        "image": "497f9dd3e34f946e46ebfafca71ac763d5a1adf4ad8db288b11e2240a13d4908.jpg",
+        "box_index": 59,
+        "w_px": 1.0,
+        "h_px": 3.0,
+        "min_side_px": 1.0
+      },
+      {
+        "image": "ad0d94309c53fab42484e0c3c5f83ac1e56cb5dd2f9d4305169bb8c72cf2bcb8.jpg",
+        "box_index": 2,
+        "w_px": 39.999,
+        "h_px": 1.0,
+        "min_side_px": 1.0
+      },
+      {
+        "image": "ad0d94309c53fab42484e0c3c5f83ac1e56cb5dd2f9d4305169bb8c72cf2bcb8.jpg",
+        "box_index": 4,
+        "w_px": 1.0,
+        "h_px": 30.0,
+        "min_side_px": 1.0
+      }
+    ],
+    "empty_by_split": {
+      "train": 50,
+      "val": 28,
+      "test": 47
+    },
+    "oob_by_split": {
+      "train": 0,
+      "val": 0,
+      "test": 19
+    },
+    "too_small_by_split": {
+      "train": 0,
+      "val": 0,
+      "test": 3
+    },
+    "gt_boxes_test": 67373,
+    "gt_boxes_val": 44347,
+    "detection_instances_minus_gt": -1
+  }
+}

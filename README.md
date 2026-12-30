@@ -52,7 +52,7 @@ wheat-yield-system/
 | Python 视觉服务 | `vision/wheat_vision/service.py` | 骨架 | `/health`、`/api/v1/calibrate`、`/api/v1/yield/estimate`；`/detect` 待模型就绪后接入 |
 | 服务端（M1 接口） | `server/` | 骨架 | Fastify + Prisma；健康检查、品种参数与地块接口；数据模型覆盖 M1～M7 |
 | 前端页面 | `frontend/` | 骨架 | 布局 + 9 个路由；**产量估算计算器已可用**（13 个河南主栽品种下拉、审定参数/来源展示，默认示例为中位田块 40 万穗 × 33 粒 × 44 g），其余模块为占位页 |
-| YOLOv8 检测模型（M3 / M5 / M7） | `vision/wheat_vision/detector.py` | E1 基线已训练（未接入服务） | GWHD 2021 单类 YOLO：实测 6512 图 / 275,371 框，全部 1024×1024；yolov8n / 640 / CPU 跨域基线 E1 已完成 8/8 轮（2026-12-30，`best.pt` 为第 8 轮，训练内 val mAP@0.5 0.88975、mAP@0.5:0.95 0.47914）；跨域 test 与计数误差见 [`experiments/E1-cross-domain/README.md`](experiments/E1-cross-domain/README.md)。权重不入库，`/detect` 尚未接入该权重 |
+| YOLOv8 检测模型（M3 / M5 / M7） | `vision/wheat_vision/detector.py` | E1 基线已训练（未接入服务） | GWHD 2021 单类 YOLO：实测 6512 图 / 275,371 框，全部 1024×1024；yolov8n / 640 / CPU 跨域基线 E1 已完成 8/8 轮（2026-12-30，`best.pt` 为第 8 轮，训练内 val mAP@0.5 0.88975、mAP@0.5:0.95 0.47914）；跨域 test 与计数误差见 [`experiments/E1-cross-domain/README.md`](experiments/E1-cross-domain/README.md)，数据版本（未清洗 `gwhd2021@2366b6be2328`）、质量清单与解释边界见 [`docs/05-数据质量与口径说明.md`](docs/05-数据质量与口径说明.md)。权重不入库，`/detect` 尚未接入该权重 |
 | 登录注册与角色（基础支撑） | `server/` + `frontend/` | 未开始 | 阶段五接入 |
 
 ## 技术栈
@@ -110,7 +110,7 @@ npm run build    # 类型检查 + 生产构建
 
 ### 4. 数据准备（阶段一）
 
-当前工作数据在 `D:\datasets\wheat\gwhd2021_yolo`，不复制进仓库。2026-12-29 实测：6512 张 / 275,371 框，全部 1024×1024，`train` 仅欧洲五国、加拿大在 `val`、`test` 为美澳墨中日苏丹。原始出处 Zenodo 5092309，许可以源站为准；本次用的是 HF 镜像 `GlobalWheat/GWHD_2021` 转存的 parquet 转换版，由清单目录下的 `prepare_gwhd2021.py` 转换。复核与分国别数字见 [`experiments/P0-0-healthcheck/README.md`](experiments/P0-0-healthcheck/README.md)。
+当前工作数据在 `D:\datasets\wheat\gwhd2021_yolo`，不复制进仓库。2026-12-29 实测：6512 张 / 275,371 框，全部 1024×1024，`train` 仅欧洲五国、加拿大在 `val`、`test` 为美澳墨中日苏丹。原始出处 Zenodo 5092309，许可与引用以源站为准；本次用的是 HF 镜像 `GlobalWheat/GWHD_2021` 转存的 parquet 转换版，由清单目录下的 `prepare_gwhd2021.py` 转换。当前数据为未清洗版本 `gwhd2021@2366b6be2328`，已知质量问题、E1 解释边界与数据变更红线统一见 [`docs/05-数据质量与口径说明.md`](docs/05-数据质量与口径说明.md)；基础复核见 [`experiments/P0-0-healthcheck/README.md`](experiments/P0-0-healthcheck/README.md)。
 
 仓库内的 `gwhd_to_yolo.py` 是原始 CSV 路线的辅助脚本，不是本次 D 盘转换产物的生成器：
 
@@ -131,6 +131,7 @@ python scripts/gwhd_to_yolo.py \
 | [docs/02-换算机制与误差分析.md](docs/02-换算机制与误差分析.md) | 标定→面积→亩穗数→亩产的三步换算、误差来源、区间与敏感性 |
 | [docs/03-数据与标注规范.md](docs/03-数据与标注规范.md) | GWHD 2021、本地数据、倒伏数据、YOLO 转换与标注一致性检验 |
 | [docs/04-实验设计.md](docs/04-实验设计.md) | E1～E5 实验设计、评价指标与实验记录约定 |
+| [docs/05-数据质量与口径说明.md](docs/05-数据质量与口径说明.md) | **单一事实来源**：统一数据口径句、已知质量问题清单、E1 解释边界、数据版本与变更红线 |
 
 ## 进度路线图
 

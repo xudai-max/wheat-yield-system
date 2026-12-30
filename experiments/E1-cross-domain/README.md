@@ -4,7 +4,7 @@
 
 ## 1. 数据与划分
 
-原始出处 Zenodo 5092309；本次使用 HF 镜像 `GlobalWheat/GWHD_2021` 转存的 parquet 转换版，许可以原始源站为准。数据位于 `D:\datasets\wheat\gwhd2021_yolo`，不改动原始数据。复核见 [`../P0-0-healthcheck/README.md`](../P0-0-healthcheck/README.md) 与 [`../P0-0-healthcheck/dataset-audit.json`](../P0-0-healthcheck/dataset-audit.json)。
+原始出处 Zenodo 5092309；本次使用 HF 镜像 `GlobalWheat/GWHD_2021` 转存的 parquet 转换版，许可以原始源站为准。数据位于 `D:\datasets\wheat\gwhd2021_yolo`，不改动原始数据。复核见 [`../P0-0-healthcheck/README.md`](../P0-0-healthcheck/README.md) 与 [`../P0-0-healthcheck/dataset-audit.json`](../P0-0-healthcheck/dataset-audit.json)；统一口径、质量清单、解释边界与变更红线见 [`../../docs/05-数据质量与口径说明.md`](../../docs/05-数据质量与口径说明.md)。本实验基于未清洗版本 `gwhd2021@2366b6be2328`。
 
 | split | 图片 | 框 | 国家/地区（图数） | 用途 |
 |---|---:|---:|---|---|
@@ -124,6 +124,10 @@ test 验证器进度日志的 `Instances=67372`，与按标签非空行现数的
 
 ## 7. 局限与下一步
 
+- **未清洗数据版本声明**：本文件全部结果基于未清洗数据版本 `gwhd2021@2366b6be2328`（`D:\datasets\wheat\gwhd2021_yolo`，`split.method: preset`）；统一口径、质量清单、解释边界与数据变更红线见 [`../../docs/05-数据质量与口径说明.md`](../../docs/05-数据质量与口径说明.md)，2026-12-30 只读复核见 [`../P0-0-healthcheck/data-quality-audit.md`](../P0-0-healthcheck/data-quality-audit.md)。
+- **数据质量问题及量化影响（均在 test 侧，未清洗）**：19 个越界框（5 张 test 图，超出 1–46 px；根因是旧版 `prepare_gwhd2021.py` 把 `cx/cy` 与 `w/h` 分别 clamp 到 `[0,1]`，未按外接矩形裁切；train/val 无此问题，框数不变，对 mAP 影响极小）；3 个超小框（1×3、40×1、1×30 px，2 张 test 图）；1 对重复图（test 内 MD5 相同 `2b0001a1…`：`12906c…` 标 0 框、`d747d8…` 标 1 框，同图两种标注矛盾；在计数评估中两行绝对误差合计 1/21,767，占 0.0046%）；125 张空标注图（train 50 / val 28 / test 47）。空图按背景处理但仍计入逐图 MAE/相对误差分母（相对误差分母取 `max(gt,1)`），实测空图只占 split 总绝对误差 val 0.4271%（MAE 贡献 0.01626/3.807）、test 0.9280%（0.14627/15.762）；现有 E1 指标可用，但论文“局限”需带此说明。
+- **检测评估与计数口径不混用**：test 检测日志 `Instances=67372` 与按标签非空行现数的 GT 67,373 差 1 框，是验证器内部过滤所致（见 §6.2）；mAP 与计数指标各按各的定义，不能互相换算。
+- **划分结构带来的解释边界**：train 只有欧洲五国（France 2,266 占 62.0%、Switzerland 747、UK 432、Norway 180、Belgium 30；train 内最小域 Arvalis_8 20 张，全数据集最小域为 val 的 UQ_3 14 张），模型没见过中国、美国、澳大利亚、墨西哥、苏丹等域，E1 只能叫跨域基线，不能用来证明国内麦田效果（国内效果靠 E2/E3 本地自采数据）。val 与 test 并不按国家互斥：澳大利亚（UQ_1–6 vs UQ_7–11）、中国（NAU_1 vs NAU_2/3）、日本（Utokyo_1–3 vs Ukyoto_1）两边都有；准确说法是“按采集域/场次不重叠”（val∩test 的 domain 交集为空），不是“test 全是没见过的国家”。val 的 75.5%（1,114/1,476）是日本图，且全部来自 Utokyo 的 3 个域（Utokyo_1 538、Utokyo_2 456、Utokyo_3 120），因此“用 val 选出的第 8 轮 best.pt、val mAP 0.89”主要反映日本域表现；写“泛化能力”时要带边界条件。test 中的 200 张中国图不能用于微调或调参。
 - 8/8 轮按预算截断完成，**不等于收敛或最优**：第 5–8 轮 val mAP@0.5:0.95 在 0.47069 → 0.47776 → 0.47448 → 0.47914 间平台波动；没有加练到 50 轮（按本次每轮 23–32 min 估，再练 42 轮约 16–22 h CPU）。跨域差距仍明显：test 平均相对误差 54.590%、pred 平均少 14.96 穗/图，说明“欧洲五国训练见到的域”到“多国 test”仍有明显差距；这里只报告基线，不提出未验证的改进结论。
 - 两份权重已被 Ultralytics final strip（`epoch=-1`、`best_fitness=None`、`optimizer=None`、`ema=None`），**不能再从它们 resume 续训**；若以后要跑 50 轮，只能以 `yolov8n.pt` 从 COCO 预训练权重新开新实验目录（约 16–22 h CPU），不是从本 run 接着练。
 - 预训练权重来自官方 HF 仓且校验匹配该仓 ETag，但与 GitHub v8.4.0 资产哈希不同；重构环境时要按本记录的 sha256 核验，不要写“与 GitHub v8.4.0 字节相同”。

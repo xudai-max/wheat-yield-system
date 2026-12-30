@@ -51,3 +51,9 @@ $ git -C <实际仓库> status --short
 - `gwhd2021_metadata.csv`：6512 行，`sum(n_heads)=275371`，逐行与标签行数不一致 0。
 - 国家分布：`train` France 2266、Switzerland 747、UK 432、Norway 180、Belgium 30（仅欧洲五国）；`val` Japan 1114、Canada 200、Australia 142、China 20；`test` US 605、Australia 281、Mexico 205、China 200、Japan 60、Sudan 30。
 - `data.yaml` SHA-256：`39d45827722e60d00f249bbb64fdf2350f92761069443b082cb6b7af1d0e5c59`。
+
+## 2026-12-30 数据质量复核补充（只读，不改旧证据）
+
+- 上面第 50 行的“越界或零面积框 0”只对**归一化数值**（`cx/cy/w/h` 均在 `[0,1]`）成立，不代表像素外接矩形不越界。按像素坐标 `x1=(cx−w/2)·W …` 复核，实测 **19 个越界框 / 5 张 test 图**（超出 1–46 px，train/val 为 0，根因是旧版 `prepare_gwhd2021.py` 分别 clamp `cx/cy` 与 `w/h`）；另有 **3 个超小框 / 2 张 test 图**（1×3、40×1、1×30 px）、**1 对 test 重复图**（MD5 `2b0001a1…`：`12906c…` 标 0 框、`d747d8…` 标 1 框）与 **125 张空标注图**（train 50 / val 28 / test 47）。历史快照质量汇总的 23 条警告 = 19 `out_of_bounds` + 3 `too_small` + 1 `duplicate`。
+- 只读复核脚本与结果：[`audit_data_quality.py`](audit_data_quality.py)、[`data-quality-audit.json`](data-quality-audit.json)、[`data-quality-audit.md`](data-quality-audit.md)。旧 `dataset-audit.json` 未修改，其基础计数仍有效。
+- 统一口径、E1 解释边界与数据变更红线见 [`../../docs/05-数据质量与口径说明.md`](../../docs/05-数据质量与口径说明.md)。当前数据为未清洗版本 `gwhd2021@2366b6be2328`。
