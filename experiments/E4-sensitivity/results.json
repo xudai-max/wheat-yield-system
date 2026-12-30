@@ -1,0 +1,180 @@
+{
+  "experiment": "E4",
+  "title": "产量估算参数敏感性分析（理论估算值）",
+  "generated_at": "2026-12-30T11:33:46+08:00",
+  "script": "experiments/E4-sensitivity/scripts/run_sensitivity.py",
+  "script_sha256": "5e9bc9849ae2cafef78b6d8c3bc42ddc2cc783189f9d83b9cfc4941b8be2d6c7",
+  "library": "vision/wheat_vision/yield_estimate.py",
+  "formula": "亩产(kg/亩) = 亩穗数 × 穗粒数 × 千粒重(g) ÷ 1,000,000",
+  "tolerances": {
+    "grains_per_spike": 0.15,
+    "thousand_grain_weight": 0.1
+  },
+  "baseline": {
+    "label": "中位田块示例（40 万穗/亩 × 33 粒 × 44 g）",
+    "spikes_per_mu_wan": 40.0,
+    "spikes_per_mu": 400000.0,
+    "grains_per_spike": 33.0,
+    "thousand_grain_weight_g": 44.0,
+    "theoretical_yield_kg_per_mu": 580.8,
+    "interval_low_kg_per_mu": 444.312,
+    "interval_high_kg_per_mu": 734.712,
+    "interval_low_pct": -23.5,
+    "interval_high_pct": 26.5
+  },
+  "single_factor": [
+    {
+      "label": "千粒重 +10%",
+      "parameter": "千粒重",
+      "factor": 1.1,
+      "change_pct": 10.0,
+      "yield_kg_per_mu": 638.88,
+      "delta_kg_per_mu": 58.08,
+      "delta_pct": 10.0,
+      "elasticity": 1.0
+    },
+    {
+      "label": "千粒重 −10%",
+      "parameter": "千粒重",
+      "factor": 0.9,
+      "change_pct": -10.0,
+      "yield_kg_per_mu": 522.72,
+      "delta_kg_per_mu": -58.08,
+      "delta_pct": -10.0,
+      "elasticity": 1.0
+    },
+    {
+      "label": "穗粒数 +15%",
+      "parameter": "穗粒数",
+      "factor": 1.15,
+      "change_pct": 15.0,
+      "yield_kg_per_mu": 667.92,
+      "delta_kg_per_mu": 87.12,
+      "delta_pct": 15.0,
+      "elasticity": 1.0
+    },
+    {
+      "label": "穗粒数 −15%",
+      "parameter": "穗粒数",
+      "factor": 0.85,
+      "change_pct": -15.0,
+      "yield_kg_per_mu": 493.68,
+      "delta_kg_per_mu": -87.12,
+      "delta_pct": -15.0,
+      "elasticity": 1.0
+    }
+  ],
+  "combined_extremes": {
+    "low": {
+      "label": "穗粒数 −15% 且 千粒重 −10%",
+      "yield_kg_per_mu": 444.312,
+      "delta_kg_per_mu": -136.488,
+      "delta_pct": -23.5,
+      "matches_library_low": true
+    },
+    "high": {
+      "label": "穗粒数 +15% 且 千粒重 +10%",
+      "yield_kg_per_mu": 734.712,
+      "delta_kg_per_mu": 153.912,
+      "delta_pct": 26.5,
+      "matches_library_high": true
+    }
+  },
+  "grid": {
+    "grain_factors": [
+      0.85,
+      1.0,
+      1.15
+    ],
+    "tgw_factors": [
+      0.9,
+      1.0,
+      1.1
+    ],
+    "yield_kg_per_mu_rows_by_grain_factor": [
+      [
+        444.312,
+        493.68,
+        543.048
+      ],
+      [
+        522.72,
+        580.8,
+        638.88
+      ],
+      [
+        601.128,
+        667.92,
+        734.712
+      ]
+    ],
+    "note": "行=穗粒数倍率（0.85/1.00/1.15），列=千粒重倍率（0.90/1.00/1.10）"
+  },
+  "supplementary_spikes_per_mu_pm10pct": [
+    {
+      "label": "亩穗数 +10%（补充）",
+      "parameter": "亩穗数",
+      "factor": 1.1,
+      "change_pct": 10.0,
+      "yield_kg_per_mu": 638.88,
+      "delta_kg_per_mu": 58.08,
+      "delta_pct": 10.0,
+      "elasticity": 1.0
+    },
+    {
+      "label": "亩穗数 −10%（补充）",
+      "parameter": "亩穗数",
+      "factor": 0.9,
+      "change_pct": -10.0,
+      "yield_kg_per_mu": 522.72,
+      "delta_kg_per_mu": -58.08,
+      "delta_pct": -10.0,
+      "elasticity": 1.0
+    }
+  ],
+  "reference_cases": [
+    {
+      "name": "郑麦1860",
+      "spikes_per_mu_wan": 37.9,
+      "grains_per_spike": 34.9,
+      "thousand_grain_weight_g": 48.5,
+      "theoretical_yield_kg_per_mu": 641.5144,
+      "interval_low_kg_per_mu": 490.7585,
+      "interval_high_kg_per_mu": 811.5157,
+      "published_theoretical_yield_kg_per_mu": 641.5,
+      "source": "驻马店市农业农村局 2026-09-30 主导品种简介"
+    },
+    {
+      "name": "郑麦136",
+      "spikes_per_mu_wan": 41.0,
+      "grains_per_spike": 31.6,
+      "thousand_grain_weight_g": 45.1,
+      "theoretical_yield_kg_per_mu": 584.3156,
+      "interval_low_kg_per_mu": 447.0014,
+      "interval_high_kg_per_mu": 739.1592,
+      "published_theoretical_yield_kg_per_mu": 584.3,
+      "source": "驻马店市农业农村局 2026-09-30 主导品种简介"
+    }
+  ],
+  "formula_validation": [
+    {
+      "name": "郑麦1860",
+      "computed_kg_per_mu": 641.5144,
+      "published_kg_per_mu": 641.5,
+      "abs_diff": 0.0144,
+      "rounded_to_0_1_equal": true
+    },
+    {
+      "name": "郑麦136",
+      "computed_kg_per_mu": 584.3156,
+      "published_kg_per_mu": 584.3,
+      "abs_diff": 0.0156,
+      "rounded_to_0_1_equal": true
+    }
+  ],
+  "caveats": [
+    "本实验只扰动穗粒数与千粒重参数，不含检测计数误差与标定面积误差",
+    "亩产为由穗数推算的理论估算值，不是实测产量",
+    "容差默认值（穗粒数 ±15%、千粒重 ±10%）沿用系统与 docs/02 的口径，未用实测分布标定"
+  ]
+}
