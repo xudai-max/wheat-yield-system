@@ -51,7 +51,7 @@ const STATUS_ROWS: StatusRow[] = [
     state: '部分可用',
     tone: 'partial',
     detail:
-      '9 个路由已统一外壳与设计变量；产量估算（/yield）真实可用；采集与标定（/capture）与麦穗检测计数（/detection）已接入视觉服务；地块建档已接 /api/varieties 与 /api/plots，检测记录保存已接 /api/detections，均因缺 DATABASE_URL 待联调；多期长势对比仍为占位页。',
+      '9 个路由已统一外壳与设计变量；产量估算（/yield）真实可用；采集与标定（/capture）、麦穗检测计数（/detection）已接入视觉服务；地块建档已接 /api/varieties 与 /api/plots，检测记录保存已接 /api/detections，多期长势对比已接 /api/plots/:id/trend 与原生 SVG 趋势图，均因缺 DATABASE_URL 待联调；基本苗、登录、倒伏仍为占位。',
   },
   {
     module: 'M5 基本苗计数',
@@ -61,9 +61,10 @@ const STATUS_ROWS: StatusRow[] = [
   },
   {
     module: 'M6 多期长势对比',
-    state: '占位',
-    tone: 'pending',
-    detail: '页面骨架；多期记录查询接口未实现，待接入。',
+    state: '待联调',
+    tone: 'partial',
+    detail:
+      '服务端 GET /api/plots/:id/trend 与前端原生 SVG 趋势图、各期记录卡片已实现；因缺 DATABASE_URL 尚未联调（不可用时页面显示失败态，不编造趋势）；导出按钮禁用，暂无导出接口。',
   },
   {
     module: 'M7 倒伏评估（扩展）',

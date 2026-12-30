@@ -7,6 +7,7 @@ import { ZodError } from 'zod';
 import { detectionRoutes } from './routes/detections.js';
 import { healthRoutes } from './routes/health.js';
 import { plotRoutes } from './routes/plots.js';
+import { trendRoutes } from './routes/trend.js';
 import { varietyRoutes } from './routes/varieties.js';
 
 export function buildApp() {
@@ -41,6 +42,7 @@ export function buildApp() {
   app.register(varietyRoutes, { prefix: '/api' });
   app.register(plotRoutes, { prefix: '/api' });
   app.register(detectionRoutes, { prefix: '/api' });
+  app.register(trendRoutes, { prefix: '/api' });
 
   return app;
 }

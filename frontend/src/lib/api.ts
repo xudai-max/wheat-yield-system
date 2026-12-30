@@ -162,3 +162,34 @@ export interface DetectionSaved {
 export function createDetectionRecord(payload: DetectionPayload): Promise<DetectionSaved> {
   return request<DetectionSaved>('/detections', { method: 'POST', body: JSON.stringify(payload) });
 }
+
+export interface TrendPoint {
+  captureId: number;
+  type: 'SPIKE' | 'SEEDLING';
+  label: string;
+  capturedAt: string;
+  modelVersion: string | null;
+  detectedCount: number | null;
+  correctedCount: number | null;
+  coverageAreaM2: number | null;
+  perM2: number | null;
+  perM2Basis: 'RECORDED_SEEDLING' | 'COUNT_DIV_AREA' | null;
+  meanConfidence: number | null;
+  seedlingGrade: string | null;
+}
+
+export interface PlotTrendResponse {
+  plot: {
+    id: number;
+    code: string;
+    name: string;
+    areaMu: number;
+    variety: { id: number; name: string } | null;
+  };
+  points: TrendPoint[];
+}
+
+/** 查询某地块的多期长势记录（冬前基本苗 / 灌浆期麦穗）。 */
+export function fetchPlotTrend(plotId: number): Promise<PlotTrendResponse> {
+  return request<PlotTrendResponse>(`/plots/${plotId}/trend`);
+}

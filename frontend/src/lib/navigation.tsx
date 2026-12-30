@@ -111,7 +111,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/detection', label: '麦穗检测计数', icon: icons.detection, state: 'done', stateLabel: '已接入' },
       { to: '/yield', label: '产量估算', icon: icons.yield, state: 'done', stateLabel: '可用' },
       { to: '/seedling', label: '基本苗计数', icon: icons.seedling, state: 'pending', stateLabel: '阶段五' },
-      { to: '/trend', label: '多期长势对比', icon: icons.trend, state: 'pending', stateLabel: '待接入' },
+      { to: '/trend', label: '多期长势对比', icon: icons.trend, state: 'partial', stateLabel: '待联调' },
       { to: '/lodging', label: '倒伏评估 · 扩展', icon: icons.lodging, state: 'extension', stateLabel: '仅原型' },
     ],
   },

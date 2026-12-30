@@ -1567,6 +1567,147 @@ h3 {
   border-radius: 10px;
 }
 
+/* ---------- 多期长势对比页 ---------- */
+.trend-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.trend-controls .field {
+  min-width: 240px;
+}
+
+.trend-plot-meta {
+  padding-bottom: 8px;
+  font-size: 12.5px;
+}
+
+.trend-chart-wrap {
+  overflow-x: auto;
+}
+
+.trend-chart {
+  display: block;
+  width: 100%;
+  min-width: 520px;
+  height: auto;
+}
+
+.trend-grid-line {
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.trend-axis-line {
+  stroke: var(--line-strong);
+  stroke-width: 1.2;
+}
+
+.trend-axis-title {
+  font-size: 11px;
+  fill: var(--muted);
+}
+
+.trend-tick-label {
+  font-size: 11px;
+  fill: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.trend-x-label {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--ink);
+}
+
+.trend-value-label {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--brand-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.trend-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+.trend-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  vertical-align: middle;
+  border-radius: 50%;
+}
+
+.trend-note {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+
+.period-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.period-card {
+  padding: 14px;
+  background: var(--panel-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.period-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.period-head time {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.period-metric {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  margin-bottom: 4px;
+}
+
+.period-metric strong {
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.period-metric span {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+.period-card .detail-list {
+  margin-top: 8px;
+}
+
+.period-card .detail-list > div {
+  grid-template-columns: 96px minmax(0, 1fr);
+  font-size: 12.5px;
+}
+
 .disclaimer {
   padding-top: 16px;
   margin: auto 0 0;
@@ -1671,6 +1812,10 @@ h3 {
   }
 
   .count-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .period-grid {
     grid-template-columns: 1fr;
   }
 
