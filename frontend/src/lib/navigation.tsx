@@ -117,7 +117,7 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     title: '账号',
-    items: [{ to: '/login', label: '登录 / 注册', icon: icons.login, state: 'pending', stateLabel: '阶段五' }],
+    items: [{ to: '/login', label: '登录 / 注册', icon: icons.login, state: 'done', stateLabel: '可用' }],
   },
 ];
 

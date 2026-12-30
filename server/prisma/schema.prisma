@@ -73,7 +73,8 @@ model Plot {
   sowingDate DateTime? // 播期
   varietyId  Int?
   variety    Variety?  @relation(fields: [varietyId], references: [id], onDelete: SetNull)
-  // 登录与鉴权在阶段五接入，接入前允许为空，接入后改为必填
+  // 鉴权已接入：新地块创建时强制归属当前登录用户；此列保留可空仅为兼容历史数据，
+  // 部署后执行 npm run seed:admin 会把 ownerId 为空的地块回填给管理员
   ownerId    Int?
   owner      User?     @relation(fields: [ownerId], references: [id], onDelete: SetNull)
   createdAt  DateTime  @default(now())

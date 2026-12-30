@@ -1,9 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 
+import { authenticate } from '../auth.js';
+import { findAccessiblePlot } from '../lib/access.js';
 import { prisma } from '../lib/prisma.js';
 
 // M3：检测记录落库（一次采集 + 一条检测结果，事务写入）。
+// 仅地块所有者或 ADMIN 可写入；农技人员只读他人地块，不能代写。
 // 图像二进制不落库：imagePath 记录来源标记（例如浏览器本地上传 browser-upload://<文件名>），imageHash 为图像 SHA-256。
 const boxSchema = z.tuple([z.number(), z.number(), z.number(), z.number(), z.number()]);
 
@@ -23,11 +26,15 @@ const detectionInput = z.object({
 });
 
 export async function detectionRoutes(app: FastifyInstance): Promise<void> {
+  app.addHook('preHandler', authenticate);
+
   app.post('/detections', async (request, reply) => {
     const data = detectionInput.parse(request.body);
-    const plot = await prisma.plot.findUnique({ where: { id: data.plotId }, select: { id: true } });
-    if (!plot) {
-      return reply.code(404).send({ error: '地块不存在，无法关联检测记录' });
+    const access = await findAccessiblePlot(data.plotId, request.authUser!, 'write');
+    if (!access.plot) {
+      return reply.code(access.status).send({
+        error: access.status === 404 ? '地块不存在，无法关联检测记录' : '无权向该地块写入检测记录',
+      });
     }
 
     const saved = await prisma.$transaction(async (tx) => {

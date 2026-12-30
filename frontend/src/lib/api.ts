@@ -1,6 +1,11 @@
+import { clearAuth, getToken, notifyAuthChange } from './auth';
+import type { AuthRole, AuthUser } from './auth';
+
 /**
  * 服务端 REST API 封装（Fastify，默认 http://127.0.0.1:3000，经 Vite 代理的 /api 访问）。
  * 字段与 server/prisma/schema.prisma、server/src/routes/*.ts 保持一致。
+ * 除 /health、GET /varieties、/auth/register、/auth/login 外，请求自动带 Bearer 令牌；
+ * 收到 401 时清空本地登录态并通知 AuthProvider 跳转登录页。
  * 不引入额外依赖；错误统一抛 ApiError，页面据此区分“未连通 / 401 / 409 / 500”等状态。
  */
 
@@ -21,6 +26,12 @@ export interface VarietyRecord {
   updatedAt: string;
 }
 
+export interface PlotOwner {
+  id: number;
+  username: string;
+  role: AuthRole;
+}
+
 export interface PlotRecord {
   id: number;
   code: string;
@@ -30,6 +41,7 @@ export interface PlotRecord {
   sowingDate: string | null;
   varietyId: number | null;
   ownerId: number | null;
+  owner: PlotOwner | null;
   createdAt: string;
   updatedAt: string;
   variety: VarietyRecord | null;
@@ -60,6 +72,7 @@ export class ApiError extends Error {
 const API_BASE = '/api';
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const tokenAtRequest = getToken();
   let response: Response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
@@ -67,6 +80,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       headers: {
         Accept: 'application/json',
         ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(tokenAtRequest ? { Authorization: `Bearer ${tokenAtRequest}` } : {}),
         ...(init?.headers ?? {}),
       },
     });
@@ -90,6 +104,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   if (!response.ok) {
+    // 业务接口 401：令牌过期/失效 → 清空本地登录态并通知 AuthProvider 回登录页；登录/注册接口自身的 401 不清空
+    if (response.status === 401 && path !== '/auth/login' && path !== '/auth/register') {
+      if (tokenAtRequest && getToken() === tokenAtRequest) {
+        clearAuth();
+        notifyAuthChange();
+      }
+    }
     let message = `请求失败（HTTP ${response.status}）`;
     let issues: unknown;
     if (payload && typeof payload === 'object') {
@@ -104,6 +125,24 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   return payload as T;
+}
+
+export interface AuthResponse {
+  user: AuthUser;
+  token: string;
+}
+
+/** 注册：服务端固定创建 FARMER 账号并返回令牌（不接受客户端指定角色）。 */
+export function registerAccount(payload: { username: string; password: string }): Promise<AuthResponse> {
+  return request<AuthResponse>('/auth/register', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function loginAccount(payload: { username: string; password: string }): Promise<AuthResponse> {
+  return request<AuthResponse>('/auth/login', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function fetchMe(): Promise<AuthUser> {
+  return request<AuthUser>('/auth/me');
 }
 
 export function fetchVarieties(): Promise<VarietyRecord[]> {

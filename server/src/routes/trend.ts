@@ -1,21 +1,27 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 
+import { authenticate } from '../auth.js';
+import { findAccessiblePlot } from '../lib/access.js';
 import { prisma } from '../lib/prisma.js';
 
 // M6：多期长势对比。按地块聚合 SPIKE（灌浆期麦穗）与 SEEDLING（冬前基本苗）两类采集记录，
 // 每期给出密度（每平方米株/穗数）与计数明细；不生成任何虚构数据。
+// 权限：FARMER 仅本人地块；AGRI_STAFF 与 ADMIN 可读全部地块。
 const idParam = z.object({ id: z.coerce.number().int().positive() });
 
 type PerM2Basis = 'RECORDED_SEEDLING' | 'COUNT_DIV_AREA';
 
 export async function trendRoutes(app: FastifyInstance): Promise<void> {
-  app.get('/plots/:id/trend', async (request) => {
+  app.addHook('preHandler', authenticate);
+
+  app.get('/plots/:id/trend', async (request, reply) => {
     const { id } = idParam.parse(request.params);
-    const plot = await prisma.plot.findUniqueOrThrow({
-      where: { id },
-      include: { variety: true },
-    });
+    const access = await findAccessiblePlot(id, request.authUser!, 'read');
+    if (!access.plot) {
+      return reply.code(access.status).send({ error: access.error });
+    }
+    const plot = access.plot;
 
     const captures = await prisma.capture.findMany({
       where: { plotId: id, type: { in: ['SPIKE', 'SEEDLING'] } },

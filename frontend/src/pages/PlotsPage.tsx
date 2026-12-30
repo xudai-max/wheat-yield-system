@@ -127,7 +127,7 @@ export default function PlotsPage() {
       <PageHeader
         eyebrow="M1 · 地块建档与品种参数"
         title="地块建档与品种参数"
-        lead="登记地块编号、面积、位置、品种与播期；品种参数从服务端 /api/varieties 读取。页面直接调用 Fastify + Prisma 的 /api/plots 与 /api/varieties 接口，不做本地假数据兜底。"
+        lead="登记地块编号、面积、位置、品种与播期；品种参数从服务端 /api/varieties 读取。所有业务接口均需登录：农户仅能查看和维护本人地块，农技人员可查看全部地块，管理员可管理全部地块。页面直接调用 Fastify + Prisma 接口，不做本地假数据兜底。"
         badge={<Badge tone="done">已联调 · 可增删改查</Badge>}
       />
 

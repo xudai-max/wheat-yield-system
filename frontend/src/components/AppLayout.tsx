@@ -1,12 +1,21 @@
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 
+import { ROLE_LABEL } from '../lib/auth';
 import { NAV_GROUPS, findNavLocation, getBreadcrumb } from '../lib/navigation';
+import { useAuth } from './AuthProvider';
 import { Badge } from './ui';
 
 export default function AppLayout() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const breadcrumb = getBreadcrumb(location.pathname);
   const current = findNavLocation(location.pathname);
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
 
   return (
     <div className="app-shell">
@@ -53,7 +62,23 @@ export default function AppLayout() {
             <span className="breadcrumb" aria-label="面包屑">
               {breadcrumb}
             </span>
-            <Badge tone={current ? current.item.state : 'partial'}>{current ? `v0.1.0 · ${current.item.stateLabel}` : 'v0.1.0'}</Badge>
+            <div className="topbar-right">
+              {user ? (
+                <div className="topbar-user" title={`${user.username} · ${ROLE_LABEL[user.role]}`}>
+                  <span className="topbar-avatar" aria-hidden="true">
+                    {user.username.slice(0, 1).toUpperCase()}
+                  </span>
+                  <span className="topbar-user-meta">
+                    <strong>{user.username}</strong>
+                    <small>{ROLE_LABEL[user.role]}</small>
+                  </span>
+                </div>
+              ) : null}
+              <button className="button button-ghost button-small topbar-logout" type="button" onClick={handleLogout}>
+                退出登录
+              </button>
+              <Badge tone={current ? current.item.state : 'partial'}>{current ? `v0.1.0 · ${current.item.stateLabel}` : 'v0.1.0'}</Badge>
+            </div>
           </div>
         </header>
         <main className="content">

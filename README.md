@@ -35,9 +35,10 @@ wheat-yield-system/
 │  └─ tests/                # 单元测试（换算库 unittest 35 项 + 视觉服务接口测试 5 项）
 ├─ server/                  # Node.js：Fastify + Prisma + MySQL
 │  ├─ prisma/schema.prisma  # 用户、品种、地块、采集、检测、估产、倒伏等数据模型
-│  └─ src/                  # 应用入口、错误处理、品种 / 地块 / 检测记录 / 多期趋势路由
+│  ├─ prisma/seed-admin.ts  # 管理员账号种子（读 server/.env，不硬编码密码）
+│  └─ src/                  # 应用入口、错误处理、认证鉴权、品种 / 地块 / 检测记录 / 多期趋势路由
 ├─ frontend/                # React + TypeScript + Vite 前端
-│  └─ src/                  # 布局、9 个页面路由、基础 UI 组件、估产与检测页面
+│  └─ src/                  # 布局、9 个页面路由、登录守卫、基础 UI 组件、估产与检测页面
 ├─ experiments/             # E1～E5 实验记录（阶段二起补充）
 ├─ data/                    # 本地数据目录（原始数据、权重不入库）
 └─ README.md
@@ -50,10 +51,10 @@ wheat-yield-system/
 | 视觉换算核心（M2 / M4） | `vision/wheat_vision/` | **已实现** | 标定单应性、面积换算、亩穗数、三要素估产、多画面均值；换算库 35 项单元测试通过（anaconda 环境下 pytest 共 40 项含视觉服务接口测试） |
 | GWHD 标注转换（M3 数据准备） | `vision/scripts/gwhd_to_yolo.py` | **已实现** | CSV → YOLO 标签、训练/验证划分、`wheat.yaml` |
 | Python 视觉服务 | `vision/wheat_vision/service.py` | **可用（本地）** | `/health`、`GET /api/v1/model`、`POST /api/v1/calibrate`、`POST /api/v1/yield/estimate`、`POST /api/v1/detect`（multipart 上传图片 → 检测框 / 穗数 / 图像尺寸）；已开启本地开发用 CORS |
-| 服务端 | `server/` | **已联调（本地 MySQL）** | Fastify + Prisma：`/api/health`、`GET/POST /api/varieties`、`GET/POST/PATCH/DELETE /api/plots`、`GET /api/plots/:id`、`POST /api/detections`、`GET /api/plots/:id/trend`；已在本地 MySQL 8 完成迁移（`server/prisma/migrations/`）与 seed（13 个品种），并经 curl 与浏览器全链路验证；`server/.env` 含连接串、被 `.gitignore` 忽略，不入库 |
-| 前端页面 | `frontend/` | 主体可用 | 9 个路由统一外壳；`/yield`、`/plots`（地块增删改查）、`/capture`、`/detection`（含检测记录保存）、`/trend`（读取服务端记录绘制原生 SVG 趋势图）均已真实可用并完成本地数据库联调；`/seedling`、`/login` 标“阶段五待开发”，`/lodging` 标“扩展模块 · 仅原型” |
+| 服务端 | `server/` | **已联调（本地 MySQL）** | Fastify + Prisma：`/api/health`、`POST /api/auth/register`、`POST /api/auth/login`、`GET /api/auth/me`、`GET/POST /api/varieties`、`GET/POST/PATCH/DELETE /api/plots`、`GET /api/plots/:id`、`POST /api/detections`、`GET /api/plots/:id/trend`；已在本地 MySQL 8 完成迁移（`server/prisma/migrations/`）与 seed（13 个品种），并经 curl 与浏览器全链路验证；`server/.env` 含连接串与密钥、被 `.gitignore` 忽略，不入库 |
+| 前端页面 | `frontend/` | 主体可用 | 9 个路由统一外壳；`/login`（真实注册 / 登录 / 退出、路由守卫、token 自动携带与 401 失效回登录页）、`/yield`、`/plots`（地块增删改查）、`/capture`、`/detection`（含检测记录保存）、`/trend`（原生 SVG 趋势图 + SVG/CSV 导出）均已真实可用并完成本地数据库联调；`/seedling` 标“阶段五待开发”，`/lodging` 标“扩展模块 · 仅原型” |
 | YOLOv8 检测模型（M3） | `vision/wheat_vision/detector.py` | E1 已训练并接入 `/detect` | GWHD 2021 单类 YOLO：实测 6512 图 / 275,371 框，全部 1024×1024；yolov8n / 640 / CPU 跨域基线 E1 已完成 8/8 轮（2026-12-30，`best.pt` 为第 8 轮，训练内 val mAP@0.5 0.88975、mAP@0.5:0.95 0.47914）；跨域 test 与计数误差见 [`experiments/E1-cross-domain/README.md`](experiments/E1-cross-domain/README.md)，数据版本（未清洗 `gwhd2021@2366b6be2328`）、质量清单与解释边界见 [`docs/05-数据质量与口径说明.md`](docs/05-数据质量与口径说明.md)。权重不入库，`/detect` 按 `WHEAT_MODEL_PATH`（默认 D 盘 E1 `best.pt`）读取并校验 SHA-256 |
-| 登录注册与角色（基础支撑） | `server/` + `frontend/` | 未开始 | 阶段五待开发 |
+| 登录注册与角色（基础支撑） | `server/` + `frontend/` | **可用** | bcrypt 密码哈希 + JWT 令牌（7 天）；公开注册默认 `FARMER`，禁止自提权；未登录访问业务接口 401；`FARMER` 仅本人地块读写，`AGRI_STAFF` 全部地块可读 / 本人地块可写，`ADMIN` 全部读写 + 品种新增；管理员账号由 `npm run seed:admin` 创建并自动接收历史无归属地块 |
 
 ## 技术栈
 
@@ -92,17 +93,20 @@ uvicorn wheat_vision.service:app --host 127.0.0.1 --port 8000   # 启动视觉�
 
 ```bash
 cd server
-cp .env.example .env            # 修改 DATABASE_URL 为本地 MySQL 连接串，如 mysql://user:password@127.0.0.1:3306/wheat_yield
+cp .env.example .env            # 修改 DATABASE_URL，并设置 JWT_SECRET（至少 16 位随机串）
 npm install
 npx prisma migrate deploy       # 按 server/prisma/migrations/ 建表（开发时可改用 migrate dev，会自动执行 seed）
 npm run seed                    # 写入 13 个河南主栽品种种子数据（见 server/prisma/seed/README.md）
 npm run dev                      # http://127.0.0.1:3000
 ```
 
+- 管理员账号：在 `server/.env` 配置 `ADMIN_USERNAME`、`ADMIN_PASSWORD`（≥ 8 位，勿提交真实密码），执行 `npm run seed:admin`。脚本会幂等创建 / 重置 ADMIN 账号，并把历史上 `ownerId` 为空的地块归属到该管理员；`.env` 已被 `.gitignore` 忽略，`.env.example` 只保留占位符。
 - 种子数据离线校验（不需要数据库）：`npm run seed:validate`
-- 健康检查：`GET http://127.0.0.1:3000/api/health`
-- 已实现接口：`GET/POST /api/varieties`，`GET/POST/PATCH/DELETE /api/plots`、`GET /api/plots/:id`，`POST /api/detections`（保存检测记录到 captures + detection_results），`GET /api/plots/:id/trend`（按地块聚合多期基本苗 / 麦穗记录）
-- 本机已按上述步骤完成迁移、seed 与联调（2026-12-30）：`/api/varieties` 返回 13 个品种；地块增删改查、检测记录落库与多期趋势均由真实 MySQL 支撑。未配置 `.env` 时除 `/api/health` 外会返回 500，页面显示失败态而不编造数据
+- 健康检查：`GET http://127.0.0.1:3000/api/health`（公开）；`GET /api/varieties`（公开）
+- 认证接口：`POST /api/auth/register`（公开，默认 `FARMER`）、`POST /api/auth/login`（公开）、`GET /api/auth/me`（需 `Authorization: Bearer <token>`）
+- 业务接口（均需 Bearer 令牌）：`GET/POST/PATCH/DELETE /api/plots`、`GET /api/plots/:id`、`POST /api/detections`、`GET /api/plots/:id/trend`；`POST /api/varieties` 仅 `ADMIN`。未登录返回 401；跨用户读取返回 404、写入返回 403。
+- 角色权限：`FARMER` 仅本人地块可读写；`AGRI_STAFF` 全部地块可读、仅本人地块可写；`ADMIN` 全部地块可读写且可新增品种。公开注册不允许指定角色，农技人员 / 管理员由管理员在服务端分配。
+- 本机已按上述步骤完成迁移、seed 与联调（2026-12-30）：`/api/varieties` 返回 13 个品种；注册 / 登录 / 退出、角色隔离、地块增删改查、检测记录落库与多期趋势均由真实 MySQL 支撑。未配置 `.env` 或缺少 `JWT_SECRET` 时服务启动会明确报错，页面显示失败态而不编造数据
 - 构建后可用 `npm run build && node dist/index.js` 启动（需 Node 20+；服务端进程依赖 `server/.env`）
 - MySQL 未启动时也可运行 `npm run typecheck`；健康检查不依赖数据库
 - 若 `npm install` 或 `prisma generate` 卡在下载 Prisma 引擎，可先设置镜像：`$env:PRISMA_ENGINES_MIRROR="https://cdn.npmmirror.com/binaries/prisma"`（PowerShell）
@@ -148,7 +152,7 @@ python scripts/gwhd_to_yolo.py \
 - [x] 阶段 2（第 3～5 周）：麦穗检测基线训练（yolov8n / 640 / CPU）、E1 跨域泛化实验 —— 2026-12-30 完成 8/8 轮（受本机 CPU 算力限制，未加练到 50 轮），见 `experiments/E1-cross-domain/README.md`
 - [ ] 阶段 3（第 6～8 周）：本地微调（E2）、标定与面积换算接入、基本苗计数 —— 标定（`/capture`）与麦穗检测计数（`/detection`）已接入视觉服务与 E1 权重；E2 本地微调与基本苗计数未开始
 - [ ] 阶段 4（第 9～11 周）：产量估算模块接入、E3 消融、E4 敏感性分析 —— 产量估算页 `/yield` 已可用、E4 已完成（2026-12-30，见 `experiments/E4-sensitivity/README.md`），E3 未开始
-- [ ] 阶段 5（第 12～14 周）：前端页面完善、地块建档、多期对比、报表导出、登录鉴权 —— 地块建档、多期对比页面与服务端接口已实现并完成本地数据库联调；趋势页 SVG 与 CSV 导出已实现（纯前端本地生成）；检测记录/估产结果导出、PDF 报告与登录鉴权未开始
+- [ ] 阶段 5（第 12～14 周）：前端页面完善、地块建档、多期对比、报表导出、登录鉴权 —— 登录注册与角色鉴权（bcrypt + JWT、未登录 401、地块归属隔离、前端路由守卫）已完成；地块建档、多期对比页面与服务端接口、趋势页 SVG/CSV 导出已实现并完成本地数据库联调；检测记录/估产结果导出、PDF 报告未开始
 - [ ] 阶段 6（第 15～16 周）：倒伏模块原型（E5）、实验补齐
 - [ ] 阶段 7（第 17～18 周）：论文撰写、演示视频、答辩材料
 

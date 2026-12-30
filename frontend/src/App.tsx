@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 
 import AppLayout from './components/AppLayout';
+import { RequireAuth } from './components/AuthProvider';
 import CapturePage from './pages/CapturePage';
 import DashboardPage from './pages/DashboardPage';
 import DetectionPage from './pages/DetectionPage';
@@ -14,7 +15,14 @@ import YieldPage from './pages/YieldPage';
 export default function App() {
   return (
     <Routes>
-      <Route element={<AppLayout />}>
+      <Route path="login" element={<LoginPage />} />
+      <Route
+        element={
+          <RequireAuth>
+            <AppLayout />
+          </RequireAuth>
+        }
+      >
         <Route index element={<DashboardPage />} />
         <Route path="plots" element={<PlotsPage />} />
         <Route path="capture" element={<CapturePage />} />
@@ -23,7 +31,6 @@ export default function App() {
         <Route path="seedling" element={<SeedlingPage />} />
         <Route path="trend" element={<TrendPage />} />
         <Route path="lodging" element={<LodgingPage />} />
-        <Route path="login" element={<LoginPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
