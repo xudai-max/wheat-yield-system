@@ -621,15 +621,26 @@ def main() -> None:
         type=Path,
         default=Path(__file__).resolve().parent.parent / "E1-cross-domain",
     )
+    # 归档副本路径不写入仓库；如需复核，用环境变量指定真实位置
     parser.add_argument(
         "--archive-copy",
         type=Path,
-        default=Path(r"D:\ODPlatform_小麦训练归档\data\raw\gwhd2021_yolo"),
+        default=Path(
+            os.environ.get(
+                "WHEAT_ARCHIVE_RAW",
+                r"D:\datasets\wheat\_archive_workspace\data\raw\gwhd2021_yolo",
+            )
+        ),
     )
     parser.add_argument(
         "--archived-snapshot",
         type=Path,
-        default=Path(r"D:\ODPlatform_小麦训练归档\data\processed\gwhd2021\2366b6be2328"),
+        default=Path(
+            os.environ.get(
+                "WHEAT_ARCHIVE_SNAPSHOT",
+                r"D:\datasets\wheat\_archive_workspace\data\processed\gwhd2021\2366b6be2328",
+            )
+        ),
     )
     parser.add_argument(
         "--smoke-root",
@@ -705,8 +716,14 @@ def main() -> None:
     )
 
     result["copies"] = {
-        "original_odplatform_path_exists": Path(
-            r"D:\ODPlatform\data\raw\gwhd2021_yolo"
+        "legacy_workspace_path_exists": (
+            Path(
+                os.environ.get(
+                    "WHEAT_LEGACY_WORKSPACE",
+                    r"D:\datasets\wheat\_legacy_workspace",
+                )
+            )
+            / "data/raw/gwhd2021_yolo"
         ).exists(),
         "archive_copy": compare_copy(root, args.archive_copy),
         "smoke_subset": check_smoke_links(root, args.smoke_root),
@@ -849,7 +866,7 @@ def main() -> None:
         "",
         "## 7. 副本、硬链接与历史快照",
         "",
-        f"- 旧路径 `D:\\ODPlatform\\data\\raw\\gwhd2021_yolo` 是否存在：{result['copies']['original_odplatform_path_exists']}",
+        f"- 旧工作区路径（已迁出，不在仓库记录具体位置）是否存在：{result['copies']['legacy_workspace_path_exists']}",
         f"- 归档副本 `{result['copies']['archive_copy'].get('path')}`：存在={result['copies']['archive_copy'].get('archive_exists')}，"
         f"文件数 working={result['copies']['archive_copy'].get('working_files')} / archive={result['copies']['archive_copy'].get('archive_files')}，"
         f"共同文件内容不一致数={result['copies']['archive_copy'].get('content_mismatch_count')}"

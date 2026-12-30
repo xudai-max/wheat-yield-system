@@ -899,10 +899,10 @@
     }
   },
   "copies": {
-    "original_odplatform_path_exists": false,
+    "legacy_workspace_path_exists": false,
     "archive_copy": {
       "archive_exists": true,
-      "path": "D:\\ODPlatform_小麦训练归档\\data\\raw\\gwhd2021_yolo",
+      "path": "<旧工作区归档>/data/raw/gwhd2021_yolo",
       "working_files": 13027,
       "archive_files": 13025,
       "common_files": 13025,
@@ -940,7 +940,7 @@
     }
   },
   "archived_snapshot": {
-    "root": "D:\\ODPlatform_小麦训练归档\\data\\processed\\gwhd2021\\2366b6be2328",
+    "root": "<旧工作区归档>/data/processed/gwhd2021/2366b6be2328",
     "exists": true,
     "version": "2366b6be2328",
     "version_dirs": [
@@ -981,8 +981,8 @@
       "processed": "fp1:sha256:2366b6be232854b81e3950ebc89b361f1484e42a98021b6b87822642540fa413",
       "export": "fp1:sha256:eb7ceef376db4ca50d244c42c97357e534fc777f379e4f78419b420191908254"
     },
-    "dataset_json_path": "D:\\ODPlatform_小麦训练归档\\data\\processed\\gwhd2021\\2366b6be2328\\dataset.json",
-    "report_json_path": "D:\\ODPlatform_小麦训练归档\\runs\\gwhd2021\\data\\20261229-153032-561d\\report.json",
+    "dataset_json_path": "<旧工作区归档>/data/processed/gwhd2021/2366b6be2328/dataset.json",
+    "report_json_path": "<旧工作区归档>/reports/<run-id>/report.json",
     "report_summary": {
       "error": 0,
       "warning": 23,

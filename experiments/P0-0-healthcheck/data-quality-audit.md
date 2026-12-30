@@ -72,7 +72,7 @@
 
 ## 7. 副本、硬链接与历史快照
 
-- 旧路径 `D:\ODPlatform\data\raw\gwhd2021_yolo` 是否存在：False
-- 归档副本 `D:\ODPlatform_小麦训练归档\data\raw\gwhd2021_yolo`：存在=True，文件数 working=13027 / archive=13025，共同文件内容不一致数=0（非图片文件 6513 个逐字节 MD5、图片按大小比对，图片大小不一致 0 个；抽样 5 个文件 samefile=0），仅 working 有：['gwhd2021_metadata.csv', 'summary.md']，仅 archive 有：[]
+- 旧工作区路径（已迁出，不在仓库记录具体位置）是否存在：False
+- 归档副本 `<旧工作区归档>/data/raw/gwhd2021_yolo`：存在=True，文件数 working=13027 / archive=13025，共同文件内容不一致数=0（非图片文件 6513 个逐字节 MD5、图片按大小比对，图片大小不一致 0 个；抽样 5 个文件 samefile=0），仅 working 有：['gwhd2021_metadata.csv', 'summary.md']，仅 archive 有：[]
 - `e1_smoke_200`：硬链接 3352 个、独立文件 0 个；分类型 {'images': {'hardlinked': 1676, 'separate_files': 0}, 'labels': {'hardlinked': 1676, 'separate_files': 0}}；data.yaml samefile=False
 - 归档快照版本：2366b6be2328，split.method=preset，警告汇总={'error': 0, 'warning': 23, 'info': 0}，报告分类={'duplicate': 1, 'out_of_bounds': 19, 'too_small': 3}
