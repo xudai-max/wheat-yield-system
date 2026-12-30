@@ -3,7 +3,7 @@ import { csvCell, exportStamp, formatLocalDateTime, safeFileSegment } from './ex
 
 const TYPE_LABEL: Record<string, string> = {
   SPIKE: '灌浆期麦穗',
-  SEEDLING: '冬前基本苗',
+  SEEDLING: '苗期叶尖（非基本苗株数）',
   LODGING: '倒伏采集',
 };
 

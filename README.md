@@ -30,9 +30,10 @@ wheat-yield-system/
 │  │  ├─ calibration.py     # 标定物角点 → 单应矩阵 → 画面覆盖面积
 │  │  ├─ yield_estimate.py  # 穗数 → 亩穗数 → 理论亩产与区间
 │  │  ├─ detector.py        # YOLOv8 推理封装（延迟导入 ultralytics）
+│  │  ├─ leaf_tip.py       # C1 苗期叶尖原型：绿色骨架端点候选 + TinyCNN 32×32 图像块分类
 │  │  └─ service.py         # FastAPI 视觉服务
-│  ├─ scripts/gwhd_to_yolo.py   # GWHD 2021 CSV → YOLO 格式
-│  └─ tests/                # 单元测试（换算库 unittest 35 项 + 视觉服务接口测试 5 项）
+│  ├─ scripts/              # GWHD / LeafTip-RN 数据转换与训练脚本（YOLO 试训、C1 分类器）
+│  └─ tests/                # 单元测试（换算库 + 视觉服务接口测试，共 42 项）
 ├─ server/                  # Node.js：Fastify + Prisma + MySQL
 │  ├─ prisma/schema.prisma  # 用户、品种、地块、采集、检测、估产、倒伏等数据模型
 │  ├─ prisma/seed-admin.ts  # 管理员账号种子（读 server/.env，不硬编码密码）
@@ -50,11 +51,12 @@ wheat-yield-system/
 |---|---|---|---|
 | 视觉换算核心（M2 / M4） | `vision/wheat_vision/` | **已实现** | 标定单应性、面积换算、亩穗数、三要素估产、多画面均值；换算库 35 项单元测试通过（anaconda 环境下 pytest 共 40 项含视觉服务接口测试） |
 | GWHD 标注转换（M3 数据准备） | `vision/scripts/gwhd_to_yolo.py` | **已实现** | CSV → YOLO 标签、训练/验证划分、`wheat.yaml` |
-| Python 视觉服务 | `vision/wheat_vision/service.py` | **可用（本地）** | `/health`、`GET /api/v1/model`、`POST /api/v1/calibrate`、`POST /api/v1/yield/estimate`、`POST /api/v1/detect`（multipart 上传图片 → 检测框 / 穗数 / 图像尺寸）；已开启本地开发用 CORS |
+| Python 视觉服务 | `vision/wheat_vision/service.py` | **可用（本地）** | `/health`、`GET /api/v1/model`、`POST /api/v1/calibrate`、`POST /api/v1/yield/estimate`、`POST /api/v1/detect`（multipart 上传图片 → 检测框 / 穗数 / 图像尺寸）、`GET /api/v1/seedling/model`、`POST /api/v1/detect-seedling`（C1 苗期叶尖计数原型：绿色骨架端点候选 + 轻量 CNN 图像块分类 + NMS，输出叶尖数 个，未除面积）；已开启本地开发用 CORS |
 | 服务端 | `server/` | **已联调（本地 MySQL）** | Fastify + Prisma：`/api/health`、`POST /api/auth/register`、`POST /api/auth/login`、`GET /api/auth/me`、`GET/POST /api/varieties`、`GET/POST/PATCH/DELETE /api/plots`、`GET /api/plots/:id`、`POST /api/detections`、`GET /api/plots/:id/detections`、`GET /api/plots/:id/trend`、`GET/POST /api/plots/:id/yield-estimates`；已在本地 MySQL 8 完成迁移（`server/prisma/migrations/`）与 seed（13 个品种），并经 curl 与浏览器全链路验证；`server/.env` 含连接串与密钥、被 `.gitignore` 忽略，不入库 |
-| 前端页面 | `frontend/` | 主体可用 | 9 个路由统一外壳；`/login`（真实注册 / 登录 / 退出、路由守卫、token 自动携带与 401 失效回登录页）、`/yield`（三要素计算器 + 当前结果 CSV 导出 + 按地块保存并导出估产记录）、`/plots`（地块增删改查）、`/capture`、`/detection`（含检测记录保存与按地块导出 CSV）、`/trend`（原生 SVG 趋势图 + SVG/CSV 导出）均已真实可用并完成本地数据库联调；`/seedling` 标“阶段五待开发”，`/lodging` 标“扩展模块 · 仅原型” |
+| 前端页面 | `frontend/` | 主体可用 | 9 个路由统一外壳；`/login`（真实注册 / 登录 / 退出、路由守卫、token 自动携带与 401 失效回登录页）、`/yield`（三要素计算器 + 当前结果 CSV 导出 + 按地块保存并导出估产记录）、`/plots`（地块增删改查）、`/capture`、`/detection`（含检测记录保存与按地块导出 CSV）、`/trend`（原生 SVG 趋势图 + SVG/CSV 导出，已接入苗期叶尖期次与口径说明）均已真实可用并完成本地数据库联调；`/seedling`（苗期叶尖计数，C1 小样本原型，口径 个/m²，不等同基本苗株数）已可用；`/lodging` 标“扩展模块 · 仅原型” |
 | YOLOv8 检测模型（M3） | `vision/wheat_vision/detector.py` | E1 已训练并接入 `/detect` | GWHD 2021 单类 YOLO：实测 6512 图 / 275,371 框，全部 1024×1024；yolov8n / 640 / CPU 跨域基线 E1 已完成 8/8 轮（2026-12-30，`best.pt` 为第 8 轮，训练内 val mAP@0.5 0.88975、mAP@0.5:0.95 0.47914）；跨域 test 与计数误差见 [`experiments/E1-cross-domain/README.md`](experiments/E1-cross-domain/README.md)，数据版本（未清洗 `gwhd2021@2366b6be2328`）、质量清单与解释边界见 [`docs/05-数据质量与口径说明.md`](docs/05-数据质量与口径说明.md)。权重不入库，`/detect` 按 `WHEAT_MODEL_PATH`（默认 D 盘 E1 `best.pt`）读取并校验 SHA-256 |
 | 登录注册与角色（基础支撑） | `server/` + `frontend/` | **可用** | bcrypt 密码哈希 + JWT 令牌（7 天）；公开注册默认 `FARMER`，禁止自提权；未登录访问业务接口 401；`FARMER` 仅本人地块读写，`AGRI_STAFF` 全部地块可读 / 本人地块可写，`ADMIN` 全部读写 + 品种新增；管理员账号由 `npm run seed:admin` 创建并自动接收历史无归属地块 |
+| C1 苗期叶尖计数原型 | `vision/` + `server/` + `frontend/` | **小样本原型可用** | 数据 LeafTip-RN 公开测试集 16 张（12 训练 / 4 验证，EBI S-BIAD2891 CC0）；方法：绿色骨架端点候选 + TinyCNN 32×32 图像块分类 + 14 px NMS（权重 `leaftip_cnn.pt` 66 KB，不入库）；4 张验证图平均绝对计数误差 50.25 个、召回 0.37 / 精确 0.36（阈值 0.9，同批验证图选阈值，仅原型级评估）；页面保留人工补漏/删误；口径为“苗期叶尖数（个/m²）”，**不等同基本苗株数**、不进入估产公式。详见 [`experiments/C1-leaf-tip/README.md`](experiments/C1-leaf-tip/README.md) |
 
 ## 技术栈
 
@@ -72,9 +74,9 @@ wheat-yield-system/
 ```bash
 cd vision
 python -m unittest discover -s tests -v
-# 换算库 unittest 35 项（无需 fastapi / ultralytics）
+# 换算库 + 视觉服务接口共 42 项测试（anaconda 环境实测 OK；视觉服务接口测试 7 项）
+python -m unittest discover -s tests -v
 python -m pytest tests -q
-# 含视觉服务接口测试共 40 项（需 fastapi、httpx；用已装依赖的 anaconda 解释器）
 ```
 
 完整推理与训练依赖（含 ultralytics、opencv、fastapi、python-multipart）见 `vision/requirements.txt`：
@@ -86,6 +88,7 @@ uvicorn wheat_vision.service:app --host 127.0.0.1 --port 8000   # 启动视觉�
 ```
 
 - `/api/v1/detect` 默认读取本机 E1 权重（`D:\datasets\wheat\e1_experiments\E1-cross-domain\runs\yolov8n_full_e8\weights\best.pt`，6,501,482 字节，权重不入库），可用环境变量 `WHEAT_MODEL_PATH` 覆盖；`GET /api/v1/model` 返回路径、大小与 SHA-256 校验结果。
+- `/api/v1/detect-seedling` 默认读取本机 C1 原型权重 `D:\datasets\wheat\seedling_experiment\leaftip_cnn.pt`（66,578 字节，权重不入库），可用 `WHEAT_SEEDLING_MODEL_PATH` 覆盖；同目录 `leaftip_model.json` 提供推荐阈值 0.9 与小样本验证指标（`GET /api/v1/seedling/model` 可查）。输出口径为“苗期叶尖数（个）”，除以覆盖面积后为“苗期叶尖数（个/m²）”，**不等同于基本苗株数**；仅 16 张公开样例的流程验证，不代表泛化精度。
 - Windows + Anaconda 下 numpy(MKL) 与 torch 各带一份 `libiomp5md.dll`，同一进程先 `/detect` 后 `/calibrate` 会触发 OMP Error #15；`service.py` 已在导入 numpy / torch 前设置 `KMP_DUPLICATE_LIB_OK=TRUE`，如在别的环境启动仍报错，可在启动前手动设置同名环境变量。
 - 默认 Python 环境若缺少 fastapi / ultralytics，请改用装有依赖的解释器（例如 `D:\dev\sdk\anaconda3\python.exe -m uvicorn wheat_vision.service:app --host 127.0.0.1 --port 8000`）。
 
@@ -104,7 +107,7 @@ npm run dev                      # http://127.0.0.1:3000
 - 种子数据离线校验（不需要数据库）：`npm run seed:validate`
 - 健康检查：`GET http://127.0.0.1:3000/api/health`（公开）；`GET /api/varieties`（公开）
 - 认证接口：`POST /api/auth/register`（公开，默认 `FARMER`）、`POST /api/auth/login`（公开）、`GET /api/auth/me`（需 `Authorization: Bearer <token>`）
-- 业务接口（均需 Bearer 令牌）：`GET/POST/PATCH/DELETE /api/plots`、`GET /api/plots/:id`、`POST /api/detections`、`GET /api/plots/:id/detections`（按地块列出已落库检测记录，供前端导出 CSV）、`GET /api/plots/:id/trend`、`GET/POST /api/plots/:id/yield-estimates`（按地块查询/保存估产记录；服务端按三要素公式复算并落库参数快照，供前端导出 CSV）；`POST /api/varieties` 仅 `ADMIN`。未登录返回 401；跨用户读取返回 404、写入返回 403。
+- 业务接口（均需 Bearer 令牌）：`GET/POST/PATCH/DELETE /api/plots`、`GET /api/plots/:id`、`POST /api/detections`、`GET /api/plots/:id/detections`（按地块列出已落库检测记录，供前端导出 CSV）、`GET/POST /api/plots/:id/seedlings`、`POST /api/seedlings`（按地块查询/保存苗期叶尖计数记录，服务端计算 `leafTipsPerM2` 与叶尖密度参考档并事务写入 `captures(SEEDLING)` + `seedling_records`）、`GET /api/plots/:id/trend`（含 `LEAF_TIP` 叶尖密度来源）、`GET/POST /api/plots/:id/yield-estimates`（按地块查询/保存估产记录；服务端按三要素公式复算并落库参数快照，供前端导出 CSV）；`POST /api/varieties` 仅 `ADMIN`。未登录返回 401；跨用户读取返回 404、写入返回 403。
 - 角色权限：`FARMER` 仅本人地块可读写；`AGRI_STAFF` 全部地块可读、仅本人地块可写；`ADMIN` 全部地块可读写且可新增品种。公开注册不允许指定角色，农技人员 / 管理员由管理员在服务端分配。
 - 本机已按上述步骤完成迁移、seed 与联调（2026-12-30）：`/api/varieties` 返回 13 个品种；注册 / 登录 / 退出、角色隔离、地块增删改查、检测记录落库与多期趋势均由真实 MySQL 支撑。未配置 `.env` 或缺少 `JWT_SECRET` 时服务启动会明确报错，页面显示失败态而不编造数据
 - 构建后可用 `npm run build && node dist/index.js` 启动（需 Node 20+；服务端进程依赖 `server/.env`）
@@ -144,13 +147,14 @@ python scripts/gwhd_to_yolo.py \
 | [docs/03-数据与标注规范.md](docs/03-数据与标注规范.md) | GWHD 2021、本地数据、倒伏数据、YOLO 转换与标注一致性检验 |
 | [docs/04-实验设计.md](docs/04-实验设计.md) | E1～E5 实验设计、评价指标与实验记录约定 |
 | [docs/05-数据质量与口径说明.md](docs/05-数据质量与口径说明.md) | **单一事实来源**：统一数据口径句、已知质量问题清单、E1 解释边界、数据版本与变更红线 |
+| [experiments/C1-leaf-tip/README.md](experiments/C1-leaf-tip/README.md) | C1 苗期叶尖计数原型：LeafTip-RN 16 张公开小样本、YOLOv8n 试训失败记录、骨架端点 + TinyCNN 方案与验证指标、系统接入与口径边界 |
 
 ## 进度路线图
 
 - [x] 阶段 0：工程骨架、文档、视觉换算核心库与 35 项单元测试
 - [ ] 阶段 1（第 1～2 周）：冬前苗情图像采集、GWHD 2021 下载与格式转换、训练环境搭建 —— GWHD 2021 转换与训练环境已完成（2026-12-29）；冬前苗情自采图像未开始
 - [x] 阶段 2（第 3～5 周）：麦穗检测基线训练（yolov8n / 640 / CPU）、E1 跨域泛化实验 —— 2026-12-30 完成 8/8 轮（受本机 CPU 算力限制，未加练到 50 轮），见 `experiments/E1-cross-domain/README.md`
-- [ ] 阶段 3（第 6～8 周）：本地微调（E2）、标定与面积换算接入、基本苗计数 —— 标定（`/capture`）与麦穗检测计数（`/detection`）已接入视觉服务与 E1 权重；E2 本地微调与基本苗计数未开始
+- [ ] 阶段 3（第 6～8 周）：本地微调（E2）、标定与面积换算接入、基本苗计数 —— 标定（`/capture`）与麦穗检测计数（`/detection`）已接入视觉服务与 E1 权重；苗期叶尖计数 C1 小样本原型已完成（口径为叶尖数 个/m²，不等同基本苗株数，见 `experiments/C1-leaf-tip/README.md`）；E2 本地微调与基本苗株数计数未开始
 - [ ] 阶段 4（第 9～11 周）：产量估算模块接入、E3 消融、E4 敏感性分析 —— 产量估算页 `/yield` 已可用、E4 已完成（2026-12-30，见 `experiments/E4-sensitivity/README.md`），E3 未开始
 - [ ] 阶段 5（第 12～14 周）：前端页面完善、地块建档、多期对比、报表导出、登录鉴权 —— 登录注册与角色鉴权（bcrypt + JWT、未登录 401、地块归属隔离、前端路由守卫）已完成；地块建档、多期对比页面与服务端接口、趋势页 SVG/CSV 导出、检测页按地块导出检测记录 CSV、估产页当前结果 CSV 导出与按地块保存/导出估产记录 CSV 已实现并完成本地数据库联调；PDF 报告未开始
 - [ ] 阶段 6（第 15～16 周）：倒伏模块原型（E5）、实验补齐

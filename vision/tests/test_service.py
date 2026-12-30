@@ -15,12 +15,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 try:
     from fastapi.testclient import TestClient
 
-    from wheat_vision.service import DEFAULT_E1_WEIGHTS, EXPECTED_WEIGHTS_SHA256, app
+    from wheat_vision.service import (
+        DEFAULT_E1_WEIGHTS,
+        DEFAULT_SEEDLING_WEIGHTS,
+        EXPECTED_WEIGHTS_SHA256,
+        app,
+    )
 
     _IMPORT_ERROR: Exception | None = None
 except Exception as exc:  # pragma: no cover - 缺少 fastapi/httpx 时跳过本文件
     TestClient = None  # type: ignore[assignment]
     DEFAULT_E1_WEIGHTS = None  # type: ignore[assignment]
+    DEFAULT_SEEDLING_WEIGHTS = None  # type: ignore[assignment]
     EXPECTED_WEIGHTS_SHA256 = ""
     _IMPORT_ERROR = exc
 
@@ -87,6 +93,33 @@ class VisionServiceTests(unittest.TestCase):
             self.assertTrue(body["exists"])
             self.assertTrue(body["matches_expected"], "E1 best.pt SHA-256 与记录不一致")
             self.assertEqual(body["size_bytes"], 6501482)
+
+    def test_seedling_model_metadata(self) -> None:
+        res = self.client.get("/api/v1/seedling/model")
+        self.assertEqual(res.status_code, 200)
+        body = res.json()
+        self.assertEqual(body["count_basis"], "LEAF_TIP")
+        self.assertFalse(body["is_basic_seedling_count"])
+        self.assertIn("不等同于基本苗株数", body["scope_note"])
+        self.assertEqual(body["exists"], DEFAULT_SEEDLING_WEIGHTS.exists())
+        self.assertGreater(body["default_threshold"], 0.0)
+        self.assertLessEqual(body["default_threshold"], 1.0)
+        self.assertEqual(body["patch_size"], 32)
+
+    def test_detect_seedling_rejects_non_image(self) -> None:
+        if DEFAULT_SEEDLING_WEIGHTS.exists():
+            res = self.client.post(
+                "/api/v1/detect-seedling",
+                files={"file": ("fake.jpg", b"not an image", "image/jpeg")},
+            )
+            self.assertEqual(res.status_code, 400)
+            self.assertIn("无法解码", res.json()["detail"])
+        else:
+            res = self.client.post(
+                "/api/v1/detect-seedling",
+                files={"file": ("fake.jpg", b"not an image", "image/jpeg")},
+            )
+            self.assertEqual(res.status_code, 503)
 
 
 if __name__ == "__main__":

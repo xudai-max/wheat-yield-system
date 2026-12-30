@@ -37,12 +37,13 @@ function formatShortDate(iso: string): string {
 }
 
 function unitOf(point: TrendPoint): string {
-  return point.type === 'SEEDLING' ? '株/m²' : '穗/m²';
+  return point.type === 'SEEDLING' ? '个/m²' : '穗/m²';
 }
 
 /**
  * 原生 SVG 趋势图：横轴为同一地块各期记录（按拍摄时间升序），纵轴为每平方米密度。
- * 基本苗（株/m²）与麦穗（穗/m²）口径不同，仅按记录顺序展示各期量级，不解释为同一指标的生长曲线。
+ * 苗期叶尖（个/m²，叶尖计数，不等同基本苗株数）与灌浆期麦穗（穗/m²）口径不同，
+ * 仅按记录顺序展示各期量级，不解释为同一指标的生长曲线。
  */
 function TrendChart({ points, svgRef }: { points: TrendPoint[]; svgRef: RefObject<SVGSVGElement> }) {
   const W = 680;
@@ -89,7 +90,7 @@ function TrendChart({ points, svgRef }: { points: TrendPoint[]; svgRef: RefObjec
         aria-label={`多期长势趋势图：${summary}`}
       >
         <text x={padL} y={18} className="trend-axis-title">
-          每平方米密度（株/m² · 穗/m²）
+          每平方米密度（个/m² 叶尖 · 穗/m² 麦穗）
         </text>
         {ticks.map((tick, k) => {
           const y = yOf(tick);
@@ -139,7 +140,7 @@ function TrendChart({ points, svgRef }: { points: TrendPoint[]; svgRef: RefObjec
       </svg>
       <div className="trend-legend">
         <span>
-          <i className="trend-dot" style={{ background: NODE_COLOR.SEEDLING }} /> 冬前基本苗（株/m²）
+          <i className="trend-dot" style={{ background: NODE_COLOR.SEEDLING }} /> 苗期叶尖（个/m²）
         </span>
         <span>
           <i className="trend-dot" style={{ background: NODE_COLOR.SPIKE }} /> 灌浆期麦穗（穗/m²）
@@ -164,11 +165,11 @@ function PeriodCard({ point }: { point: TrendPoint }) {
       <dl className="detail-list">
         <div>
           <dt>计数（修正后）</dt>
-          <dd>{point.correctedCount != null ? `${point.correctedCount} ${isSeedling ? '株' : '穗'}` : '—'}</dd>
+          <dd>{point.correctedCount != null ? `${point.correctedCount} ${isSeedling ? '个叶尖' : '穗'}` : '—'}</dd>
         </div>
         <div>
           <dt>模型原始计数</dt>
-          <dd>{point.detectedCount != null ? `${point.detectedCount} ${isSeedling ? '株' : '穗'}` : '—'}</dd>
+          <dd>{point.detectedCount != null ? `${point.detectedCount} ${isSeedling ? '个叶尖' : '穗'}` : '—'}</dd>
         </div>
         <div>
           <dt>覆盖面积 S</dt>
@@ -177,13 +178,21 @@ function PeriodCard({ point }: { point: TrendPoint }) {
         <div>
           <dt>密度来源</dt>
           <dd>
-            {point.perM2Basis === 'RECORDED_SEEDLING'
-              ? '基本苗记录值'
-              : point.perM2Basis === 'COUNT_DIV_AREA'
-                ? '修正后计数 ÷ S'
-                : '—'}
+            {point.perM2Basis === 'LEAF_TIP'
+              ? '叶尖计数记录值（个/m²）'
+              : point.perM2Basis === 'RECORDED_SEEDLING'
+                ? '旧版基本苗记录值'
+                : point.perM2Basis === 'COUNT_DIV_AREA'
+                  ? '修正后计数 ÷ S'
+                  : '—'}
           </dd>
         </div>
+        {isSeedling && point.seedlingGrade ? (
+          <div>
+            <dt>叶尖密度参考档</dt>
+            <dd>{point.seedlingGrade}（非基本苗/农艺苗情结论）</dd>
+          </div>
+        ) : null}
         <div>
           <dt>模型版本</dt>
           <dd>{point.modelVersion ?? '—'}</dd>
@@ -355,7 +364,7 @@ export default function TrendPage() {
       <PageHeader
         eyebrow="M6 · 多期长势对比"
         title="多期长势对比"
-        lead="按地块聚合冬前基本苗与灌浆期麦穗等各期记录，用原生 SVG 趋势图与分期卡片展示每平方米密度变化。数据来自服务端 GET /api/plots/:id/trend，无记录时显示空态，不生成示例趋势。"
+        lead="按地块聚合苗期叶尖与灌浆期麦穗等各期记录，用原生 SVG 趋势图与分期卡片展示每平方米密度变化。苗期叶尖口径为“叶尖数（个/m²）”，不等同基本苗株数。数据来自服务端 GET /api/plots/:id/trend，无记录时显示空态，不生成示例趋势。"
         badge={headerBadge}
         actions={exportActions}
       />
@@ -444,8 +453,8 @@ export default function TrendPage() {
 
             {trendState.status === 'ready' && points.length === 0 ? (
               <p className="state-panel" role="status">
-                该地块暂无检测或基本苗记录。可先在“麦穗检测计数”页完成检测并保存到该地块；
-                冬前基本苗记录属阶段五功能，上线后会自动出现在这里。
+                该地块暂无麦穗检测或苗期叶尖记录。可先在“麦穗检测计数”页完成检测并保存到该地块；
+                或到“苗期叶尖计数”页（C1 原型，口径为叶尖数 个/m²）完成检测并保存，记录会自动出现在这里。
               </p>
             ) : null}
 
@@ -457,12 +466,12 @@ export default function TrendPage() {
                 ) : null}
                 {points.length > 1 && !hasBothNodes ? (
                   <p className="block-hint">
-                    当前只有{points[0].label}类记录，尚未形成“冬前基本苗 → 灌浆期麦穗”两期对照。
+                    当前只有{points[0].label}类记录，尚未形成“苗期叶尖 → 灌浆期麦穗”两期对照。
                   </p>
                 ) : null}
                 {hasBothNodes ? (
                   <p className="muted trend-note">
-                    冬前基本苗（株/m²）与灌浆期麦穗（穗/m²）是不同生育期的不同指标，图中连线仅表示同一地块的记录顺序与各期量级，不能直接当作同一指标的生长曲线。
+                    苗期叶尖（个/m²，叶尖计数，不等同基本苗株数）与灌浆期麦穗（穗/m²）是不同生育期的不同指标，图中连线仅表示同一地块的记录顺序与各期量级，不能直接当作同一指标的生长曲线。
                   </p>
                 ) : null}
                 {exportNotice ? (
@@ -495,7 +504,7 @@ export default function TrendPage() {
       <Card title="口径与导出说明">
         <p className="muted">
           多期记录来自服务端按地块聚合的 captures（SPIKE / SEEDLING）、detection_results 与 seedling_records；
-          密度 = 修正后计数 ÷ 画面覆盖面积 S（基本苗优先取基本苗记录值）。
+          灌浆期麦穗密度 = 修正后穗数 ÷ 画面覆盖面积 S；苗期叶尖密度直接取叶尖计数记录的 leafTipsPerM2（口径为叶尖数 个/m²，不等同基本苗株数，不进入估产公式）。
         </p>
         <p className="muted">
           <strong>导出已开放（纯前端本地生成，不修改数据库）：</strong>“导出 SVG”把当前趋势图另存为可独立打开的矢量文件（内嵌样式、图例、地块信息、导出时间与口径说明）；“导出 CSV”按一期一行导出记录明细（UTF-8 带 BOM，Excel 可直接打开）。检测页已支持按地块导出已落库检测记录 CSV；估产页已支持导出当前计算结果及按地块导出已保存估产记录 CSV；暂无服务端导出接口与 PDF 对比报告。

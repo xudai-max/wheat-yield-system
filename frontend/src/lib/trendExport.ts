@@ -6,17 +6,18 @@ export { downloadTextFile, exportStamp, formatLocalDateTime, safeFileSegment };
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export const TREND_TYPE_LABEL: Record<TrendPoint['type'], string> = {
-  SEEDLING: '冬前基本苗',
+  SEEDLING: '苗期叶尖',
   SPIKE: '灌浆期麦穗',
 };
 
 export const TREND_TYPE_UNIT: Record<TrendPoint['type'], string> = {
-  SEEDLING: '株/m²',
+  SEEDLING: '个/m²',
   SPIKE: '穗/m²',
 };
 
 const BASIS_LABEL: Record<NonNullable<TrendPoint['perM2Basis']>, string> = {
-  RECORDED_SEEDLING: '基本苗记录值',
+  LEAF_TIP: '叶尖计数记录值（个/m²）',
+  RECORDED_SEEDLING: '旧版基本苗记录值',
   COUNT_DIV_AREA: '修正后计数 ÷ S',
 };
 
@@ -45,7 +46,7 @@ const CSV_HEADERS = [
   '密度单位',
   '密度来源',
   '平均置信度',
-  '基本苗等级',
+  '叶尖密度参考档（非基本苗等级）',
   '模型版本',
 ];
 
@@ -121,7 +122,7 @@ export function buildTrendSvg(svgEl: SVGSVGElement, data: PlotTrendResponse, exp
   title.textContent = `多期长势趋势图 · ${data.plot.code} ${data.plot.name}`;
 
   const desc = document.createElementNS(SVG_NS, 'desc');
-  desc.textContent = `共 ${data.points.length} 期记录。冬前基本苗（株/m²）与灌浆期麦穗（穗/m²）口径不同，各期仅按记录顺序展示量级，不能直接当作同一指标的生长曲线。`;
+  desc.textContent = `共 ${data.points.length} 期记录。苗期叶尖（个/m²，叶尖计数，不等同基本苗株数）与灌浆期麦穗（穗/m²）口径不同，各期仅按记录顺序展示量级，不能直接当作同一指标的生长曲线。`;
 
   const background = document.createElementNS(SVG_NS, 'rect');
   background.setAttribute('x', '0');
@@ -171,7 +172,7 @@ export function buildTrendSvg(svgEl: SVGSVGElement, data: PlotTrendResponse, exp
 
   const line1 = `地块：${data.plot.code} · ${data.plot.name} ｜ 面积：${data.plot.areaMu} 亩 ｜ 品种：${data.plot.variety?.name ?? '未关联'}`;
   const line2 = `数据来源：GET /api/plots/${data.plot.id}/trend ｜ 导出时间：${formatLocalDateTime(exportedAt)}`;
-  const line3 = '注：冬前基本苗（株/m²）与灌浆期麦穗（穗/m²）口径不同，各期仅按记录顺序展示量级。';
+  const line3 = '注：苗期叶尖（个/m²，叶尖计数，不等同基本苗株数）与灌浆期麦穗（穗/m²）口径不同，各期仅按记录顺序展示量级。';
 
   clone.appendChild(svgText(24, 292, line1, { 'font-size': '11', 'font-weight': '600', fill: '#55624f' }));
   clone.appendChild(svgText(24, 310, line2, { 'font-size': '10', fill: '#7c8675' }));

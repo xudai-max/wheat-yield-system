@@ -54,6 +54,45 @@ export interface DetectOptions {
   imgsz?: number;
 }
 
+export interface SeedlingModelInfoResponse {
+  model_version: string;
+  weights_path: string;
+  exists: boolean;
+  size_bytes: number | null;
+  sha256: string | null;
+  tile_size: number;
+  default_threshold: number;
+  patch_size: number;
+  nms_radius: number;
+  val_metrics: {
+    count_mae?: number;
+    mean_relative_error?: number;
+    recall_at_16px?: number;
+    precision_at_16px?: number;
+  } | null;
+  count_basis: 'LEAF_TIP';
+  is_basic_seedling_count: false;
+  scope_note: string;
+  loaded_detectors: number;
+}
+
+export interface SeedlingDetectResponse {
+  model_version: string;
+  weights_sha256: string;
+  image_width: number;
+  image_height: number;
+  detected_count: number;
+  mean_confidence: number;
+  boxes: number[][];
+  conf_threshold: number;
+  nms_radius: number;
+  candidates_evaluated: number;
+  elapsed_ms: number;
+  count_basis: 'LEAF_TIP';
+  is_basic_seedling_count: false;
+  scope_note: string;
+}
+
 export class VisionApiError extends Error {
   /** HTTP 状态码；0 表示网络层未连上视觉服务 */
   status: number;
@@ -148,6 +187,27 @@ export function detectSpikes(file: File, options: DetectOptions, signal?: AbortS
   form.append('iou', String(options.iou));
   if (options.imgsz != null) form.append('imgsz', String(options.imgsz));
   return visionRequest<DetectResponse>('/api/v1/detect', {
+    method: 'POST',
+    body: form,
+    signal,
+  });
+}
+
+/** C1 苗期叶尖模型信息（只读文件元信息）。 */
+export function fetchSeedlingModelInfo(): Promise<SeedlingModelInfoResponse> {
+  return visionRequest<SeedlingModelInfoResponse>('/api/v1/seedling/model');
+}
+
+/** 上传苗期图像到 POST /api/v1/detect-seedling，返回叶尖检测框（个，未除以面积）。 */
+export function detectSeedlings(
+  file: File,
+  options: { conf: number },
+  signal?: AbortSignal,
+): Promise<SeedlingDetectResponse> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  form.append('conf', String(options.conf));
+  return visionRequest<SeedlingDetectResponse>('/api/v1/detect-seedling', {
     method: 'POST',
     body: form,
     signal,

@@ -37,7 +37,7 @@ class DetectionResult:
 
 
 class SpikeDetector:
-    """麦穗 / 基本苗检测器（YOLOv8）。
+    """通用 YOLOv8 检测器封装：用于麦穗检测（E1）与 C1 苗期叶尖检测原型。
 
     参数
     ----

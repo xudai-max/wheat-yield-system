@@ -128,14 +128,20 @@ model DetectionResult {
   @@map("detection_results")
 }
 
-// M5：基本苗计数与苗情记录
+// M5：苗期叶尖计数记录（C1 原型）。口径为“叶尖数 个/m²”，不等同基本苗株数。
 model SeedlingRecord {
-  id            Int      @id @default(autoincrement())
-  captureId     Int      @unique
-  capture       Capture  @relation(fields: [captureId], references: [id], onDelete: Cascade)
-  plantsPerM2   Float // 每平方米苗数
-  seedlingGrade String // 苗情等级
-  createdAt     DateTime @default(now())
+  id             Int      @id @default(autoincrement())
+  captureId      Int      @unique
+  capture        Capture  @relation(fields: [captureId], references: [id], onDelete: Cascade)
+  plantsPerM2    Float? // 旧版基本苗字段，C1 起不再写入（保留向后兼容）
+  leafTipsPerM2  Float? // 苗期叶尖密度（个/m²）
+  rawCount       Int? // 模型原始叶尖计数
+  correctedCount Int? // 人工修正后叶尖计数
+  modelVersion   String? // 叶尖检测模型版本
+  meanConfidence Float? // 平均置信度
+  seedlingGrade  String // 叶尖密度参考档（非农艺基本苗/苗情结论）
+  countBasis     String   @default("LEAF_TIP") // 计数口径：LEAF_TIP=苗期叶尖数
+  createdAt      DateTime @default(now())
 
   @@map("seedling_records")
 }

@@ -10,6 +10,18 @@
 - ``POST /api/v1/calibrate``：标定物四角像素坐标 → 画面覆盖面积
 - ``POST /api/v1/yield/estimate``：穗数 + 校正面积 + 品种参数 → 亩穗数与理论亩产
 - ``POST /api/v1/detect``：上传图像（multipart）→ E1 YOLOv8n 检测框、穗数与图像尺寸
+- ``GET  /api/v1/seedling/model``：C1 苗期叶尖计数原型权重元信息
+- ``POST /api/v1/detect-seedling``：上传苗期图像（multipart）→ 叶尖框与叶尖计数（个，未除面积）
+
+C1 叶尖原型权重默认读取::
+
+    D:\\datasets\\wheat\\seedling_experiment\\leaftip_cnn.pt
+
+可用环境变量 ``WHEAT_SEEDLING_MODEL_PATH`` 覆盖路径；该模型是“绿色骨架端点候选 +
+TinyCNN 32×32 图像块分类器”，基于 LeafTip-RN 公开测试集小样本（16 张，12 训练 /
+4 验证）训练，输出口径为“叶尖数（个）”，不等同于基本苗株数，样本量有限，
+仅用于流程验证（不能在论文/答辩中作为大样本泛化精度结论）。
+与之配套的 ``leaftip_model.json`` 记录推荐阈值与小样本验证指标（同目录自动读取）。
 
 E1 权重默认读取本机实验产物（权重不入库）::
 
@@ -25,6 +37,7 @@ E1 权重默认读取本机实验产物（权重不入库）::
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import time
 from pathlib import Path
@@ -41,6 +54,7 @@ from pydantic import BaseModel, Field
 
 from .calibration import A4_HEIGHT_M, A4_WIDTH_M, CalibrationError, solve_calibration
 from .detector import SpikeDetector
+from .leaf_tip import DEFAULT_NMS_RADIUS, DEFAULT_THRESHOLD, PATCH_SIZE, LeafTipDetector
 from .yield_estimate import VarietyParams, estimate_yield
 
 DEFAULT_E1_WEIGHTS = Path(
@@ -52,8 +66,49 @@ DEFAULT_E1_WEIGHTS = Path(
 MODEL_VERSION = os.environ.get("WHEAT_MODEL_VERSION", "yolov8n-E1-e8")
 EXPECTED_WEIGHTS_SHA256 = "5f46387c351c2b0b58d3aaf23f4155df54e877486f70bdb8da6372ea16684520"
 
+DEFAULT_SEEDLING_WEIGHTS = Path(
+    os.environ.get(
+        "WHEAT_SEEDLING_MODEL_PATH",
+        r"D:\datasets\wheat\seedling_experiment\leaftip_cnn.pt",
+    )
+)
+SEEDLING_MODEL_VERSION = os.environ.get("WHEAT_SEEDLING_MODEL_VERSION", "leaftip-skel-cnn-v1")
+SEEDLING_TILE_SIZE = int(os.environ.get("WHEAT_SEEDLING_TILE_SIZE", "512"))  # 兼容旧前端字段，不再使用切块
+SEEDLING_SCOPE_NOTE = (
+    "C1 原型：基于 LeafTip-RN 公开测试集小样本（16 张，12 训练 / 4 验证）的苗期叶尖计数原型，"
+    "方法为绿色骨架端点候选 + 轻量 CNN 32×32 图像块分类；输出为叶尖数（个），除以覆盖面积后口径为"
+    "“苗期叶尖数（个/m²）”，不等同于基本苗株数；样本量有限、高置信度阈值下只能找回部分叶尖，"
+    "仅用于流程验证与原型演示，不代表全量数据或国内麦田泛化精度。"
+)
+
 _detector_cache: dict[tuple[str, float, float], SpikeDetector] = {}
+_seedling_detector_cache: dict[tuple[str, float, float], LeafTipDetector] = {}
 _weights_info_cache: dict[str, dict[str, object]] = {}
+_seedling_weights_info_cache: dict[str, dict[str, object]] = {}
+_seedling_meta_cache: dict[str, dict[str, object]] = {}
+
+
+def _seedling_meta() -> dict[str, object]:
+    """读取与权重同目录的 leaftip_model.json（推荐阈值、验证指标）；缺失时回退默认值。"""
+    path = DEFAULT_SEEDLING_WEIGHTS.with_name("leaftip_model.json")
+    key = str(path)
+    if key not in _seedling_meta_cache:
+        meta: dict[str, object] = {}
+        if path.exists():
+            try:
+                meta = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                meta = {}
+        _seedling_meta_cache[key] = meta
+    return _seedling_meta_cache[key]
+
+
+def _seedling_default_threshold() -> float:
+    try:
+        value = float(_seedling_meta().get("threshold", DEFAULT_THRESHOLD))  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        value = DEFAULT_THRESHOLD
+    return min(max(value, 0.01), 1.0)
 
 app = FastAPI(title="Wheat Vision Service", version="0.1.0")
 
@@ -299,4 +354,163 @@ async def detect(
         iou_threshold=float(iou),
         imgsz=int(imgsz),
         elapsed_ms=round(elapsed_ms, 1),
+    )
+
+
+def _seedling_weights_info(path: Path) -> dict[str, object]:
+    """读取并缓存 C1 叶尖模型权重元信息（不依赖 E1 的预期哈希）。"""
+    key = str(path)
+    cached = _seedling_weights_info_cache.get(key)
+    if cached is not None:
+        return cached
+    if not path.exists():
+        info: dict[str, object] = {"exists": False, "size_bytes": None, "sha256": None}
+    else:
+        digest = hashlib.sha256()
+        with path.open("rb") as fh:
+            for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+                digest.update(chunk)
+        info = {"exists": True, "size_bytes": path.stat().st_size, "sha256": digest.hexdigest()}
+    _seedling_weights_info_cache[key] = info
+    return info
+
+
+def _get_seedling_detector(path: Path, conf: float, nms_radius: float = DEFAULT_NMS_RADIUS) -> LeafTipDetector:
+    key = (str(path), float(conf), float(nms_radius))
+    detector = _seedling_detector_cache.get(key)
+    if detector is None:
+        detector = LeafTipDetector(model_path=path, conf=conf, nms_radius=nms_radius)
+        _seedling_detector_cache[key] = detector
+    return detector
+
+
+class SeedlingModelInfoResponse(BaseModel):
+    model_version: str
+    weights_path: str
+    exists: bool
+    size_bytes: int | None
+    sha256: str | None
+    tile_size: int
+    default_threshold: float = Field(description="leaftip_model.json 记录的推荐概率阈值")
+    patch_size: int = PATCH_SIZE
+    nms_radius: float = DEFAULT_NMS_RADIUS
+    val_metrics: dict[str, float] | None = None
+    count_basis: str = "LEAF_TIP"
+    is_basic_seedling_count: bool = False
+    scope_note: str
+    loaded_detectors: int
+
+
+@app.get("/api/v1/seedling/model", response_model=SeedlingModelInfoResponse)
+def seedling_model_info() -> SeedlingModelInfoResponse:
+    """C1 苗期叶尖模型就绪状态（只读文件元信息，不触发加载）。"""
+    info = _seedling_weights_info(DEFAULT_SEEDLING_WEIGHTS)
+    meta = _seedling_meta()
+    metrics = meta.get("val_metrics")
+    return SeedlingModelInfoResponse(
+        model_version=SEEDLING_MODEL_VERSION,
+        weights_path=str(DEFAULT_SEEDLING_WEIGHTS),
+        exists=bool(info["exists"]),
+        size_bytes=info["size_bytes"],  # type: ignore[arg-type]
+        sha256=info["sha256"],  # type: ignore[arg-type]
+        tile_size=SEEDLING_TILE_SIZE,
+        default_threshold=_seedling_default_threshold(),
+        val_metrics=metrics if isinstance(metrics, dict) else None,  # type: ignore[arg-type]
+        scope_note=SEEDLING_SCOPE_NOTE,
+        loaded_detectors=len(_seedling_detector_cache),
+    )
+
+
+class SeedlingDetectResponse(BaseModel):
+    model_version: str
+    weights_sha256: str
+    image_width: int
+    image_height: int
+    detected_count: int = Field(description="叶尖检测框总数（个，未除以覆盖面积）")
+    mean_confidence: float
+    boxes: list[list[float]] = Field(description="叶尖检测框 [[x1, y1, x2, y2, confidence], ...]，原图像素坐标")
+    conf_threshold: float
+    nms_radius: float
+    candidates_evaluated: int = Field(description="进入分类器的绿色骨架端点候选数")
+    elapsed_ms: float
+    count_basis: str = "LEAF_TIP"
+    is_basic_seedling_count: bool = False
+    scope_note: str
+
+
+@app.post("/api/v1/detect-seedling", response_model=SeedlingDetectResponse)
+async def detect_seedling(
+    file: UploadFile = File(..., description="苗期俯拍图像（JPG / PNG）"),
+    conf: float = Form(_seedling_default_threshold(), gt=0.0, le=1.0, description="叶尖分类概率阈值"),
+) -> SeedlingDetectResponse:
+    """C1 苗期叶尖计数原型：绿色骨架端点候选 + TinyCNN 图像块分类 + 14 px NMS，返回叶尖框与计数。"""
+    info = _seedling_weights_info(DEFAULT_SEEDLING_WEIGHTS)
+    if not info["exists"]:
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                f"未找到 C1 叶尖模型权重：{DEFAULT_SEEDLING_WEIGHTS}。权重不入库，"
+                "请确认本机实验产物存在，或用环境变量 WHEAT_SEEDLING_MODEL_PATH 指定路径。"
+            ),
+        )
+
+    data = await file.read()
+    if not data:
+        raise HTTPException(status_code=400, detail="上传文件为空")
+
+    try:
+        import cv2
+        import numpy as np
+    except ImportError as exc:  # pragma: no cover
+        raise HTTPException(
+            status_code=503,
+            detail=f"缺少图像解码依赖：{exc}，请执行 pip install -r vision/requirements.txt",
+        ) from exc
+
+    image = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
+    if image is None:
+        raise HTTPException(status_code=400, detail="无法解码图像，请上传 JPG / PNG 等常见图片格式")
+    height, width = image.shape[:2]
+
+    detector = _get_seedling_detector(DEFAULT_SEEDLING_WEIGHTS, conf)
+    started = time.perf_counter()
+    try:
+        result = detector.predict(image, conf=conf)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ImportError as exc:
+        raise HTTPException(status_code=503, detail=f"缺少推理依赖：{exc}") from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    elapsed_ms = (time.perf_counter() - started) * 1000.0
+
+    boxes: list[list[float]] = []
+    confidences: list[float] = []
+    for det in result.detections:
+        x1, y1, x2, y2 = det.bbox_xyxy
+        boxes.append(
+            [
+                round(max(0.0, min(width - 1.0, x1)), 2),
+                round(max(0.0, min(height - 1.0, y1)), 2),
+                round(max(0.0, min(width - 1.0, x2)), 2),
+                round(max(0.0, min(height - 1.0, y2)), 2),
+                round(det.confidence, 4),
+            ]
+        )
+        confidences.append(det.confidence)
+
+    mean_conf = sum(confidences) / len(confidences) if confidences else 0.0
+    return SeedlingDetectResponse(
+        model_version=SEEDLING_MODEL_VERSION,
+        weights_sha256=str(info["sha256"] or ""),
+        image_width=int(width),
+        image_height=int(height),
+        detected_count=len(boxes),
+        mean_confidence=round(mean_conf, 4),
+        boxes=boxes,
+        conf_threshold=float(conf),
+        nms_radius=float(detector.nms_radius),
+        candidates_evaluated=int(detector.last_candidates_evaluated),
+        elapsed_ms=round(elapsed_ms, 1),
+        scope_note=SEEDLING_SCOPE_NOTE,
     )

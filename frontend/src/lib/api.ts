@@ -246,9 +246,10 @@ export interface TrendPoint {
   correctedCount: number | null;
   coverageAreaM2: number | null;
   perM2: number | null;
-  perM2Basis: 'RECORDED_SEEDLING' | 'COUNT_DIV_AREA' | null;
+  perM2Basis: 'LEAF_TIP' | 'RECORDED_SEEDLING' | 'COUNT_DIV_AREA' | null;
   meanConfidence: number | null;
   seedlingGrade: string | null;
+  countBasis?: 'LEAF_TIP' | 'SPIKE';
 }
 
 export interface PlotTrendResponse {
@@ -259,12 +260,87 @@ export interface PlotTrendResponse {
     areaMu: number;
     variety: { id: number; name: string } | null;
   };
+  countBasisNote?: string;
   points: TrendPoint[];
 }
 
-/** 查询某地块的多期长势记录（冬前基本苗 / 灌浆期麦穗）。 */
+/** 查询某地块的多期长势记录（苗期叶尖 / 灌浆期麦穗）。 */
 export function fetchPlotTrend(plotId: number): Promise<PlotTrendResponse> {
   return request<PlotTrendResponse>(`/plots/${plotId}/trend`);
+}
+
+export interface SeedlingPayload {
+  plotId: number;
+  imagePath: string;
+  imageHash: string;
+  width: number;
+  height: number;
+  coverageAreaM2: number;
+  rawCount: number;
+  correctedCount: number;
+  modelVersion: string;
+  meanConfidence?: number;
+  areaSource: 'CALIBRATION' | 'MANUAL';
+}
+
+export interface SeedlingRecordSaved {
+  captureId: number;
+  seedlingRecord: {
+    id: number;
+    captureId: number;
+    leafTipsPerM2: number | null;
+    rawCount: number | null;
+    correctedCount: number | null;
+    modelVersion: string | null;
+    meanConfidence: number | null;
+    seedlingGrade: string;
+    countBasis: string;
+    createdAt: string;
+  };
+  countBasisNote: string;
+}
+
+export interface PlotSeedlingItem {
+  captureId: number;
+  seedlingRecordId: number;
+  capturedAt: string;
+  imagePath: string;
+  imageHash: string;
+  width: number;
+  height: number;
+  coverageAreaM2: number | null;
+  areaSource: 'CALIBRATION' | 'MANUAL' | null;
+  rawCount: number | null;
+  correctedCount: number | null;
+  leafTipsPerM2: number | null;
+  seedlingGrade: string;
+  modelVersion: string | null;
+  meanConfidence: number | null;
+  countBasis: string;
+  createdAt: string;
+}
+
+export interface PlotSeedlingsResponse {
+  plot: {
+    id: number;
+    code: string;
+    name: string;
+    areaMu: number;
+    variety: { id: number; name: string } | null;
+  };
+  countBasisNote: string;
+  gradeNote: string;
+  records: PlotSeedlingItem[];
+}
+
+/** 查询某地块已落库的苗期叶尖计数记录（C1）。 */
+export function fetchPlotSeedlings(plotId: number): Promise<PlotSeedlingsResponse> {
+  return request<PlotSeedlingsResponse>(`/plots/${plotId}/seedlings`);
+}
+
+/** 保存苗期叶尖计数记录（服务端事务写入 captures(type=SEEDLING) + seedling_records）。 */
+export function createSeedlingRecord(payload: SeedlingPayload): Promise<SeedlingRecordSaved> {
+  return request<SeedlingRecordSaved>('/seedlings', { method: 'POST', body: JSON.stringify(payload) });
 }
 
 export interface YieldEstimatePayload {
