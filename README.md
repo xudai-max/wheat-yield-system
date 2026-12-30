@@ -42,6 +42,8 @@ wheat-yield-system/
 ├─ frontend/                # React + TypeScript + Vite 前端
 │  └─ src/                  # 布局、9 个页面路由、登录守卫、基础 UI 组件、估产与检测页面
 ├─ experiments/             # E1～E5 实验记录（阶段二起补充）
+├─ scripts/                 # 本地一键启动 / 停止 / 自检脚本（start-local / stop-local / verify-local）
+├─ docs/defense/            # 答辩演示截图与公开样例图（docs/07 引用）
 ├─ data/                    # 本地数据目录（原始数据、权重不入库）
 └─ README.md
 ```
@@ -150,6 +152,8 @@ python scripts/gwhd_to_yolo.py \
 | [docs/03-数据与标注规范.md](docs/03-数据与标注规范.md) | GWHD 2021、本地数据、倒伏数据、YOLO 转换与标注一致性检验 |
 | [docs/04-实验设计.md](docs/04-实验设计.md) | E1～E5 实验设计、评价指标与实验记录约定 |
 | [docs/05-数据质量与口径说明.md](docs/05-数据质量与口径说明.md) | **单一事实来源**：统一数据口径句、已知质量问题清单、E1 解释边界、数据版本与变更红线 |
+| [docs/06-运行部署说明.md](docs/06-运行部署说明.md) | 本地/答辩环境部署：架构与端口、MySQL/服务端/视觉/前端构建步骤、三套权重路径与 SHA-256、`scripts/start-local` 一键启动与停止、自检、故障排查、安全边界 |
+| [docs/07-答辩演示材料.md](docs/07-答辩演示材料.md) | 答辩现场执行版：8 分钟与 3 分钟演示脚本、口播提示、截图索引、关键数字速查、13 个高频问答与异常兜底 |
 | [experiments/C1-leaf-tip/README.md](experiments/C1-leaf-tip/README.md) | C1 苗期叶尖计数原型：LeafTip-RN 16 张公开小样本、YOLOv8n 试训失败记录、骨架端点 + TinyCNN 方案与验证指标、系统接入与口径边界 |
 | [experiments/E5-lodging/README.md](experiments/E5-lodging/README.md) | E5 倒伏评估原型：Zenodo 3952422 300/1248 张分层抽样、4×1 网格 + YOLOv8n-cls、val/test 指标与混淆矩阵、查勘记录与图像指纹防重、口径边界与 PDF 未实现说明 |
 
@@ -161,8 +165,8 @@ python scripts/gwhd_to_yolo.py \
 - [ ] 阶段 3（第 6～8 周）：本地微调（E2）、标定与面积换算接入、基本苗计数 —— 标定（`/capture`）与麦穗检测计数（`/detection`）已接入视觉服务与 E1 权重；苗期叶尖计数 C1 小样本原型已完成（口径为叶尖数 个/m²，不等同基本苗株数，见 `experiments/C1-leaf-tip/README.md`）；E2 本地微调与基本苗株数计数未开始
 - [ ] 阶段 4（第 9～11 周）：产量估算模块接入、E3 消融、E4 敏感性分析 —— 产量估算页 `/yield` 已可用、E4 已完成（2026-12-30，见 `experiments/E4-sensitivity/README.md`），E3 未开始
 - [ ] 阶段 5（第 12～14 周）：前端页面完善、地块建档、多期对比、报表导出、登录鉴权 —— 登录注册与角色鉴权（bcrypt + JWT、未登录 401、地块归属隔离、前端路由守卫）已完成；地块建档、多期对比页面与服务端接口、趋势页 SVG/CSV 导出、检测页按地块导出检测记录 CSV、估产页当前结果 CSV 导出与按地块保存/导出估产记录 CSV 已实现并完成本地数据库联调；PDF 报告未开始
-- [ ] 阶段 6（第 15～16 周）：倒伏模块原型（E5）、实验补齐 —— E5 倒伏评估原型已完成并接入（2026-12-31，300/1248 张分层抽样、4×1 网格 + YOLOv8n-cls，test 准确率 0.7391 / Kappa 0.6459 / 倒伏率 MAE 16.48 个百分点，见 `experiments/E5-lodging/README.md`）；PDF 查勘报表与其余实验/部署答辩材料未补齐
-- [ ] 阶段 7（第 17～18 周）：论文撰写、演示视频、答辩材料
+- [ ] 阶段 6（第 15～16 周）：倒伏模块原型（E5）、实验补齐 —— E5 倒伏评估原型已完成并接入（2026-12-31，300/1248 张分层抽样、4×1 网格 + YOLOv8n-cls，test 准确率 0.7391 / Kappa 0.6459 / 倒伏率 MAE 16.48 个百分点，见 `experiments/E5-lodging/README.md`）；运行部署说明（`docs/06`）与答辩演示材料（`docs/07`）已完成；PDF 查勘报表与其余实验未补齐
+- [ ] 阶段 7（第 17～18 周）：论文撰写、演示视频、答辩材料 —— 答辩演示执行版材料与真实页面截图已准备（`docs/07-答辩演示材料.md`）；论文与演示视频未开始
 
 > 第 1～2 周为硬节点：河南小麦冬前苗情调查窗口在 11 月下旬至 12 月上旬，错过需等下一季。
 

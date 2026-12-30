@@ -23,7 +23,7 @@ const STATUS_ROWS: StatusRow[] = [
     module: 'vision/ 视觉换算库',
     state: '已实现',
     tone: 'done',
-    detail: '标定单应性、亩穗数换算、三要素估产与 GWHD 标注转换；35 项单元测试通过。',
+    detail: '标定单应性、亩穗数换算、三要素估产与 GWHD 标注转换；换算库与视觉服务接口测试 44 项通过。',
   },
   {
     module: 'YOLOv8 检测模型（E1）',
@@ -37,7 +37,7 @@ const STATUS_ROWS: StatusRow[] = [
     state: '可用（本地）',
     tone: 'done',
     detail:
-      '/health、GET /api/v1/model、POST /api/v1/calibrate、POST /api/v1/yield/estimate、POST /api/v1/detect 已实现并开启本地 CORS；/detect 读取本机 E1 best.pt（WHEAT_MODEL_PATH 可覆盖），模型信息与权重 SHA-256 可查；C1 新增 GET /api/v1/seedling/model 与 POST /api/v1/detect-seedling（苗期叶尖计数原型：绿色骨架端点候选 + 轻量 CNN 图像块分类 + NMS）。',
+      '/health、GET /api/v1/model、POST /api/v1/calibrate、POST /api/v1/yield/estimate、POST /api/v1/detect 已实现并开启本地 CORS；/detect 读取本机 E1 best.pt（WHEAT_MODEL_PATH 可覆盖），模型信息与权重 SHA-256 可查；C1 新增 GET /api/v1/seedling/model 与 POST /api/v1/detect-seedling（苗期叶尖计数原型：绿色骨架端点候选 + 轻量 CNN 图像块分类 + NMS）；E5 新增 GET /api/v1/lodging/model 与 POST /api/v1/detect-lodging（4×1 网格 + YOLOv8n-cls 倒伏分级原型，权重路径可用 WHEAT_LODGING_MODEL_PATH 覆盖）。',
   },
   {
     module: 'server/ 服务端',
@@ -159,7 +159,7 @@ export default function DashboardPage() {
         </h2>
         <Card
           title="YOLOv8n · GWHD 2021 · CPU（2026-12-30）"
-          extra={<Badge tone="partial">已训练 · 未接入服务</Badge>}
+          extra={<Badge tone="done">已训练 · 已接入 /detect</Badge>}
         >
           <dl className="metric-list">
             {E1_METRICS.map((item) => (
