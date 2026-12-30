@@ -4,6 +4,7 @@ import Fastify from 'fastify';
 import type { FastifyError } from 'fastify';
 import { ZodError } from 'zod';
 
+import { detectionRoutes } from './routes/detections.js';
 import { healthRoutes } from './routes/health.js';
 import { plotRoutes } from './routes/plots.js';
 import { varietyRoutes } from './routes/varieties.js';
@@ -39,6 +40,7 @@ export function buildApp() {
   app.register(healthRoutes, { prefix: '/api' });
   app.register(varietyRoutes, { prefix: '/api' });
   app.register(plotRoutes, { prefix: '/api' });
+  app.register(detectionRoutes, { prefix: '/api' });
 
   return app;
 }

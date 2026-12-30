@@ -19,6 +19,41 @@ export interface CalibrationResponse {
   homography: number[][];
 }
 
+export interface ModelInfoResponse {
+  model_version: string;
+  weights_path: string;
+  exists: boolean;
+  size_bytes: number | null;
+  sha256: string | null;
+  expected_sha256: string;
+  matches_expected: boolean;
+  loaded_detectors: number;
+}
+
+/** 检测框元组：[x1, y1, x2, y2, confidence]（原图像素坐标） */
+export type DetectBoxTuple = [number, number, number, number, number];
+
+export interface DetectResponse {
+  model_version: string;
+  weights_sha256: string;
+  image_width: number;
+  image_height: number;
+  detected_count: number;
+  mean_confidence: number;
+  boxes: number[][];
+  conf_threshold: number;
+  iou_threshold: number;
+  imgsz: number;
+  elapsed_ms: number;
+  is_gwhd_baseline: boolean;
+}
+
+export interface DetectOptions {
+  conf: number;
+  iou: number;
+  imgsz?: number;
+}
+
 export class VisionApiError extends Error {
   /** HTTP 状态码；0 表示网络层未连上视觉服务 */
   status: number;
@@ -53,12 +88,13 @@ function extractDetail(payload: unknown): string | null {
 
 async function visionRequest<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
+  const isJsonBody = typeof init?.body === 'string';
   try {
     response = await fetch(`${VISION_BASE}${path}`, {
       ...init,
       headers: {
         Accept: 'application/json',
-        ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(isJsonBody ? { 'Content-Type': 'application/json' } : {}),
         ...(init?.headers ?? {}),
       },
     });
@@ -96,6 +132,24 @@ export function calibrateCoverage(req: CalibrationRequest, signal?: AbortSignal)
   return visionRequest<CalibrationResponse>('/api/v1/calibrate', {
     method: 'POST',
     body: JSON.stringify(req),
+    signal,
+  });
+}
+
+export function fetchModelInfo(): Promise<ModelInfoResponse> {
+  return visionRequest<ModelInfoResponse>('/api/v1/model');
+}
+
+/** 上传图片到 POST /api/v1/detect（multipart），由 E1 best.pt 返回检测框与原始计数。 */
+export function detectSpikes(file: File, options: DetectOptions, signal?: AbortSignal): Promise<DetectResponse> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  form.append('conf', String(options.conf));
+  form.append('iou', String(options.iou));
+  if (options.imgsz != null) form.append('imgsz', String(options.imgsz));
+  return visionRequest<DetectResponse>('/api/v1/detect', {
+    method: 'POST',
+    body: form,
     signal,
   });
 }

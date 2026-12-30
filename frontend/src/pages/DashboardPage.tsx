@@ -27,31 +27,31 @@ const STATUS_ROWS: StatusRow[] = [
   },
   {
     module: 'YOLOv8 检测模型（E1）',
-    state: '已训练 · 未接入',
-    tone: 'partial',
+    state: '已训练 · 已接入',
+    tone: 'done',
     detail:
-      'yolov8n / imgsz 640 / CPU 已完成 8/8 轮（2026-12-30），best.pt 为第 8 轮（6,501,482 字节，已 strip，权重不入库）；训练内 val mAP@0.5 0.88975、mAP@0.5:0.95 0.47914；尚未接入视觉服务 /detect 与前端页面。',
+      'yolov8n / imgsz 640 / CPU 已完成 8/8 轮（2026-12-30），best.pt 为第 8 轮（6,501,482 字节，已 strip，权重不入库）；训练内 val mAP@0.5 0.88975、mAP@0.5:0.95 0.47914；已接入视觉服务 POST /api/v1/detect（计数工作点 conf=0.25、iou=0.6、imgsz=640）与前端检测页。',
   },
   {
     module: 'vision/ 视觉服务',
-    state: '部分可用',
-    tone: 'partial',
+    state: '可用（本地）',
+    tone: 'done',
     detail:
-      '/health、POST /api/v1/calibrate、POST /api/v1/yield/estimate 已实现并开启本地 CORS；/detect 尚未接入 E1 权重。',
+      '/health、GET /api/v1/model、POST /api/v1/calibrate、POST /api/v1/yield/estimate、POST /api/v1/detect 已实现并开启本地 CORS；/detect 读取本机 E1 best.pt（WHEAT_MODEL_PATH 可覆盖），模型信息与权重 SHA-256 可查。',
   },
   {
     module: 'server/ 服务端',
     state: '待联调',
     tone: 'partial',
     detail:
-      'Fastify + Prisma + MySQL 已实现 /api/health、GET/POST /api/varieties 与 /api/plots 增删改查源码；本机缺 server/.env（DATABASE_URL），MySQL 尚未迁移建表与写入种子数据，/api/varieties 当前返回 500。',
+      'Fastify + Prisma + MySQL 已实现 /api/health、GET/POST /api/varieties、/api/plots 增删改查与 POST /api/detections（源码与构建通过）；本机缺 server/.env（DATABASE_URL），MySQL 尚未迁移建表与写入种子数据，/api/varieties 当前返回 500，检测记录落库待数据库配置后联调。',
   },
   {
     module: 'frontend/ 前端',
     state: '部分可用',
     tone: 'partial',
     detail:
-      '9 个路由已统一外壳与设计变量；产量估算（/yield）真实可用；采集与标定（/capture）已接入视觉服务 /api/v1/calibrate；地块建档已接 /api/varieties 与 /api/plots 接口，因缺 DATABASE_URL 待联调；检测、趋势仍为占位页。',
+      '9 个路由已统一外壳与设计变量；产量估算（/yield）真实可用；采集与标定（/capture）与麦穗检测计数（/detection）已接入视觉服务；地块建档已接 /api/varieties 与 /api/plots，检测记录保存已接 /api/detections，均因缺 DATABASE_URL 待联调；多期长势对比仍为占位页。',
   },
   {
     module: 'M5 基本苗计数',

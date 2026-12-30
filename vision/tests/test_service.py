@@ -1,0 +1,93 @@
+"""视觉服务 HTTP 接口测试（fastapi / httpx 未安装时自动跳过）。
+
+覆盖：/health、/api/v1/model 权重元信息、/api/v1/calibrate 正常与退化角点、
+/api/v1/detect 拒绝非图片输入。真正加载 YOLO 权重的端到端 /detect 验证在
+实验记录/交付说明中单独执行，不在单元测试里做 CPU 推理。
+"""
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+try:
+    from fastapi.testclient import TestClient
+
+    from wheat_vision.service import DEFAULT_E1_WEIGHTS, EXPECTED_WEIGHTS_SHA256, app
+
+    _IMPORT_ERROR: Exception | None = None
+except Exception as exc:  # pragma: no cover - 缺少 fastapi/httpx 时跳过本文件
+    TestClient = None  # type: ignore[assignment]
+    DEFAULT_E1_WEIGHTS = None  # type: ignore[assignment]
+    EXPECTED_WEIGHTS_SHA256 = ""
+    _IMPORT_ERROR = exc
+
+
+@unittest.skipIf(TestClient is None, f"fastapi / httpx 不可用，跳过服务接口测试：{_IMPORT_ERROR}")
+class VisionServiceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.client = TestClient(app)
+
+    def test_health(self) -> None:
+        res = self.client.get("/health")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()["status"], "ok")
+
+    def test_calibrate_ok(self) -> None:
+        res = self.client.post(
+            "/api/v1/calibrate",
+            json={
+                "image_width": 1024,
+                "image_height": 1024,
+                "calibration_corners": [
+                    [307.2, 358.4],
+                    [634.88, 358.4],
+                    [634.88, 716.8],
+                    [307.2, 716.8],
+                ],
+            },
+        )
+        self.assertEqual(res.status_code, 200)
+        body = res.json()
+        self.assertAlmostEqual(body["coverage_area_m2"], 0.5568, places=3)
+        self.assertEqual(len(body["homography"]), 3)
+
+    def test_calibrate_degenerate_returns_422(self) -> None:
+        res = self.client.post(
+            "/api/v1/calibrate",
+            json={
+                "image_width": 1024,
+                "image_height": 1024,
+                "calibration_corners": [[0, 0], [0, 0], [0, 0], [0, 0]],
+            },
+        )
+        self.assertEqual(res.status_code, 422)
+        self.assertIn("角点", res.json()["detail"])
+
+    def test_detect_rejects_non_image(self) -> None:
+        res = self.client.post(
+            "/api/v1/detect",
+            files={"file": ("fake.jpg", b"not an image", "image/jpeg")},
+        )
+        if DEFAULT_E1_WEIGHTS.exists():
+            self.assertEqual(res.status_code, 400)
+            self.assertIn("无法解码", res.json()["detail"])
+        else:
+            self.assertEqual(res.status_code, 503)
+
+    def test_model_metadata(self) -> None:
+        res = self.client.get("/api/v1/model")
+        self.assertEqual(res.status_code, 200)
+        body = res.json()
+        self.assertEqual(body["expected_sha256"], EXPECTED_WEIGHTS_SHA256)
+        if DEFAULT_E1_WEIGHTS.exists():
+            self.assertTrue(body["exists"])
+            self.assertTrue(body["matches_expected"], "E1 best.pt SHA-256 与记录不一致")
+            self.assertEqual(body["size_bytes"], 6501482)
+
+
+if __name__ == "__main__":
+    unittest.main()

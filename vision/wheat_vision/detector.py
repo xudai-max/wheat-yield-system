@@ -82,15 +82,31 @@ class SpikeDetector:
             self._model = YOLO(str(self.model_path))
         return self._model
 
-    def predict(self, source: str | Path) -> DetectionResult:
-        """对单张图像执行检测，返回检测框列表。"""
-        results = self.model.predict(
-            source=str(source),
-            conf=self.conf,
-            iou=self.iou,
-            device=self.device,
-            verbose=False,
-        )
+    def predict(
+        self,
+        source: Any,
+        *,
+        imgsz: int | None = None,
+        max_det: int | None = None,
+    ) -> DetectionResult:
+        """对单张图像执行检测，返回检测框列表。
+
+        ``source`` 可以是图片路径（str / Path），也可以是 OpenCV 读入的 BGR ndarray。
+        ``imgsz`` / ``max_det`` 不传时沿用 Ultralytics 默认；E1 计数工作点为
+        ``imgsz=640``、``max_det=1000``（见 experiments/E1-cross-domain/README.md §5）。
+        """
+        predict_kwargs: dict[str, Any] = {
+            "source": source,
+            "conf": self.conf,
+            "iou": self.iou,
+            "device": self.device,
+            "verbose": False,
+        }
+        if imgsz is not None:
+            predict_kwargs["imgsz"] = int(imgsz)
+        if max_det is not None:
+            predict_kwargs["max_det"] = int(max_det)
+        results = self.model.predict(**predict_kwargs)
         if not results:
             return DetectionResult(model_path=str(self.model_path), detections=())
 

@@ -129,3 +129,36 @@ export function updatePlot(id: number, payload: Partial<PlotPayload>): Promise<P
 export function deletePlot(id: number): Promise<void> {
   return request<void>(`/plots/${id}`, { method: 'DELETE' });
 }
+
+export interface DetectionPayload {
+  plotId: number;
+  type?: 'SPIKE' | 'SEEDLING' | 'LODGING';
+  imagePath: string;
+  imageHash: string;
+  width: number;
+  height: number;
+  coverageAreaM2?: number;
+  modelVersion: string;
+  detectedCount: number;
+  correctedCount?: number;
+  meanConfidence?: number;
+  boxes: [number, number, number, number, number][];
+}
+
+export interface DetectionSaved {
+  captureId: number;
+  detection: {
+    id: number;
+    captureId: number;
+    modelVersion: string;
+    detectedCount: number;
+    correctedCount: number | null;
+    meanConfidence: number | null;
+    createdAt: string;
+  };
+}
+
+/** 保存检测记录（服务端事务写入 captures + detection_results；图像二进制不落库）。 */
+export function createDetectionRecord(payload: DetectionPayload): Promise<DetectionSaved> {
+  return request<DetectionSaved>('/detections', { method: 'POST', body: JSON.stringify(payload) });
+}
