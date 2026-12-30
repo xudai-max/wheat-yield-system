@@ -110,7 +110,7 @@ npm run build    # 类型检查 + 生产构建
 
 ### 4. 数据准备（阶段一）
 
-当前工作数据在 `D:\datasets\wheat\gwhd2021_yolo`，不复制进仓库。2026-12-29 实测：6512 张 / 275,371 框，全部 1024×1024，`train` 仅欧洲五国、加拿大在 `val`、`test` 为美澳墨中日苏丹。原始出处 Zenodo 5092309，许可与引用以源站为准；本次用的是 HF 镜像 `GlobalWheat/GWHD_2021` 转存的 parquet 转换版，由清单目录下的 `prepare_gwhd2021.py` 转换。当前数据为未清洗版本 `gwhd2021@2366b6be2328`，已知质量问题、E1 解释边界与数据变更红线统一见 [`docs/05-数据质量与口径说明.md`](docs/05-数据质量与口径说明.md)；基础复核见 [`experiments/P0-0-healthcheck/README.md`](experiments/P0-0-healthcheck/README.md)。
+当前工作数据在 `D:\datasets\wheat\gwhd2021_yolo`，不复制进仓库。2026-12-29 实测：6512 张 / 275,371 框，全部 1024×1024，`train` 仅欧洲五国、加拿大在 `val`、`test` 为美澳墨中日苏丹。原始出处 Zenodo 5092309，许可与引用以源站为准；本次用的是 HF 镜像 `GlobalWheat/GWHD_2021` 转存的 parquet 转换版，由清单目录下的 `prepare_gwhd2021.py` 转换。当前 E1 数据为未清洗版本 `gwhd2021@2366b6be2328`，已知质量问题、E1 解释边界与数据变更红线统一见 [`docs/05-数据质量与口径说明.md`](docs/05-数据质量与口径说明.md)；2026-12-30 另生成 v2 候选（修复越界裁切，见 docs/05 §4.2，未用于 E1）；基础复核见 [`experiments/P0-0-healthcheck/README.md`](experiments/P0-0-healthcheck/README.md)。
 
 仓库内的 `gwhd_to_yolo.py` 是原始 CSV 路线的辅助脚本，不是本次 D 盘转换产物的生成器：
 

@@ -6,6 +6,7 @@
 |---|---|---|
 | `D:\datasets\wheat\gwhd2021_parquet\` | GWHD 2021 HF 镜像 `GlobalWheat/GWHD_2021` 转存的 parquet（原始出处 Zenodo 5092309，许可以源站为准） | 否 |
 | `D:\datasets\wheat\gwhd2021_yolo\` | 由 `wheat-data/prepare_gwhd2021.py` 转出的单类 YOLO：6512 图 / 275,371 框（train 3655 / val 1476 / test 1381）；**未清洗版本 `gwhd2021@2366b6be2328`**，E1 指标均基于该版本 | 否 |
+| `D:\datasets\wheat\gwhd2021_yolo_v2\` | 2026-12-30 用修复后的 `prepare_gwhd2021.py` 从 parquet 重转的候选：6512 图 / 275,364 框（test 67,366；12 框裁边、7 个图外框丢弃），快照 `gwhd2021_v2@232f132684a8`；**仅候选留档，E1 未使用**，详见 docs/05 §4.2 | 否 |
 | `D:\datasets\wheat\e1_experiments\` | E1 跨域基线的 runs、评估产物与权重 `best.pt` / `last.pt` | 否 |
 | `D:\datasets\wheat\weights\` | 预训练权重 `yolov8n.pt` | 否 |
 | `data/local/`（规划） | 河南本地自采麦穗、基本苗、倒伏图像及标注（仅学术研究使用） | 否 |
