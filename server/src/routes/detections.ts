@@ -9,6 +9,7 @@ import { prisma } from '../lib/prisma.js';
 // 仅地块所有者或 ADMIN 可写入；农技人员只读他人地块，不能代写。
 // 图像二进制不落库：imagePath 记录来源标记（例如浏览器本地上传 browser-upload://<文件名>），imageHash 为图像 SHA-256。
 const boxSchema = z.tuple([z.number(), z.number(), z.number(), z.number(), z.number()]);
+const idParam = z.object({ id: z.coerce.number().int().positive() });
 
 const detectionInput = z.object({
   plotId: z.number().int().positive(),
@@ -27,6 +28,55 @@ const detectionInput = z.object({
 
 export async function detectionRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', authenticate);
+
+  // A-2：按地块读取已落库的检测记录（含采集与检测结果），供前端导出明细 CSV。
+  // 可见性与地块读取一致：FARMER 本人；AGRI_STAFF / ADMIN 全部地块。
+  app.get('/plots/:id/detections', async (request, reply) => {
+    const { id } = idParam.parse(request.params);
+    const access = await findAccessiblePlot(id, request.authUser!, 'read');
+    if (!access.plot) {
+      return reply.code(access.status).send({ error: access.error });
+    }
+    const plot = access.plot;
+    const captures = await prisma.capture.findMany({
+      where: { plotId: id, detection: { isNot: null } },
+      include: { detection: true },
+      orderBy: { capturedAt: 'desc' },
+    });
+    const records = captures
+      .filter((capture) => capture.detection != null)
+      .map((capture) => {
+        const detection = capture.detection!;
+        return {
+          captureId: capture.id,
+          detectionId: detection.id,
+          type: capture.type,
+          capturedAt: capture.capturedAt.toISOString(),
+          imagePath: capture.imagePath,
+          imageHash: capture.imageHash,
+          width: capture.width,
+          height: capture.height,
+          coverageAreaM2: capture.coverageAreaM2,
+          modelVersion: detection.modelVersion,
+          detectedCount: detection.detectedCount,
+          correctedCount: detection.correctedCount,
+          meanConfidence: detection.meanConfidence,
+          boxCount: Array.isArray(detection.boxesJson) ? detection.boxesJson.length : 0,
+          detectionCreatedAt: detection.createdAt.toISOString(),
+        };
+      });
+
+    return {
+      plot: {
+        id: plot.id,
+        code: plot.code,
+        name: plot.name,
+        areaMu: plot.areaMu,
+        variety: plot.variety ? { id: plot.variety.id, name: plot.variety.name } : null,
+      },
+      records,
+    };
+  });
 
   app.post('/detections', async (request, reply) => {
     const data = detectionInput.parse(request.body);

@@ -5,8 +5,10 @@ import { Link } from 'react-router-dom';
 import DetectionOverlay from '../components/DetectionOverlay';
 import type { DetectBoxItem, DetectTool } from '../components/DetectionOverlay';
 import { Badge, Card, PageHeader } from '../components/ui';
-import { ApiError, createDetectionRecord, fetchPlots } from '../lib/api';
-import type { PlotRecord } from '../lib/api';
+import { ApiError, createDetectionRecord, fetchPlotDetections, fetchPlots } from '../lib/api';
+import type { PlotDetectionsResponse, PlotRecord } from '../lib/api';
+import { buildDetectionCsv, detectionExportFilename } from '../lib/detectionExport';
+import { downloadTextFile, formatLocalDateTime } from '../lib/exportUtils';
 import {
   VisionApiError,
   detectSpikes,
@@ -38,6 +40,12 @@ type PlotsState =
   | { status: 'loading' }
   | { status: 'ready'; plots: PlotRecord[] }
   | { status: 'error'; message: string };
+
+type HistoryState =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'ready'; data: PlotDetectionsResponse };
 
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 const MU_TO_M2 = 666.7;
@@ -74,6 +82,10 @@ export default function DetectionPage() {
   const [plotId, setPlotId] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
+  const [historyPlotId, setHistoryPlotId] = useState('');
+  const [historyState, setHistoryState] = useState<HistoryState>({ status: 'idle' });
+  const [historyReload, setHistoryReload] = useState(0);
+  const [exportNotice, setExportNotice] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const objectUrlRef = useRef<string | null>(null);
   const manualSeqRef = useRef(1);
   const hashSeqRef = useRef(0);
@@ -94,7 +106,12 @@ export default function DetectionPage() {
       });
     fetchPlots()
       .then((plots) => {
-        if (!cancelled) setPlotsState({ status: 'ready', plots });
+        if (!cancelled) {
+          setPlotsState({ status: 'ready', plots });
+          setHistoryPlotId((prev) =>
+            prev && plots.some((plot) => String(plot.id) === prev) ? prev : plots.length > 0 ? String(plots[0].id) : '',
+          );
+        }
       })
       .catch((error: unknown) => {
         if (!cancelled) {
@@ -108,6 +125,35 @@ export default function DetectionPage() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!historyPlotId) {
+      setHistoryState({ status: 'idle' });
+      return;
+    }
+    let cancelled = false;
+    setHistoryState({ status: 'loading' });
+    setExportNotice(null);
+    fetchPlotDetections(Number(historyPlotId))
+      .then((data) => {
+        if (!cancelled) setHistoryState({ status: 'ready', data });
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setHistoryState({
+          status: 'error',
+          message:
+            error instanceof ApiError
+              ? `${error.message}${error.status ? `（HTTP ${error.status}）` : ''}`
+              : error instanceof Error
+                ? error.message
+                : '检测记录查询失败',
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [historyPlotId, historyReload]);
 
   useEffect(
     () => () => {
@@ -278,6 +324,8 @@ export default function DetectionPage() {
         tone: 'ok',
         text: `已保存检测记录：capture #${saved.captureId}，detection #${saved.detection.id}`,
       });
+      setHistoryPlotId(plotId);
+      setHistoryReload((value) => value + 1);
     } catch (error) {
       const detail =
         error instanceof ApiError
@@ -308,6 +356,27 @@ export default function DetectionPage() {
     if (detectState.status === 'done') return <Badge tone="done">检测完成</Badge>;
     return <Badge tone="pending">等待上传与检测</Badge>;
   })();
+
+  const historyData = historyState.status === 'ready' ? historyState.data : null;
+  const canExportDetections = historyData !== null && historyData.records.length > 0;
+
+  const handleExportDetections = () => {
+    if (!historyData || historyData.records.length === 0) return;
+    try {
+      const now = new Date();
+      const filename = detectionExportFilename(historyData, now);
+      downloadTextFile(filename, buildDetectionCsv(historyData), 'text/csv;charset=utf-8');
+      setExportNotice({
+        tone: 'ok',
+        text: `已导出 ${filename}：共 ${historyData.records.length} 条检测记录，UTF-8 带 BOM，可直接用 Excel 打开。`,
+      });
+    } catch (error: unknown) {
+      setExportNotice({
+        tone: 'error',
+        text: `导出 CSV 失败：${error instanceof Error ? error.message : '未知错误'}`,
+      });
+    }
+  };
 
   return (
     <section className="module-page">
@@ -609,6 +678,138 @@ export default function DetectionPage() {
                 {saving ? '保存中…' : '保存检测记录'}
               </button>
             </div>
+          </Card>
+
+          <Card title="4. 检测记录导出（按地块）" className="section-card">
+            <p className="muted">
+              读取服务端 <code>GET /api/plots/:id/detections</code>（已落库的 captures + detection_results），展示最近记录并导出明细 CSV；纯前端本地生成，不修改数据库。
+            </p>
+            <label className="field detection-history-select">
+              <span>选择地块</span>
+              <select
+                value={historyPlotId}
+                disabled={plotsState.status !== 'ready' || plotsState.plots.length === 0}
+                onChange={(event) => setHistoryPlotId(event.target.value)}
+              >
+                <option value="">
+                  {plotsState.status === 'loading'
+                    ? '正在加载地块…'
+                    : plotsState.status === 'error'
+                      ? '地块列表不可用'
+                      : plotsState.plots.length === 0
+                        ? '暂无地块'
+                        : '请选择地块'}
+                </option>
+                {plotsState.status === 'ready'
+                  ? plotsState.plots.map((plot) => (
+                      <option key={plot.id} value={plot.id}>
+                        {plot.code} · {plot.name}
+                      </option>
+                    ))
+                  : null}
+              </select>
+            </label>
+
+            {plotsState.status === 'error' ? (
+              <p className="error-text" role="alert">
+                无法加载地块列表：{plotsState.message}
+              </p>
+            ) : null}
+            {plotsState.status === 'ready' && plotsState.plots.length === 0 ? (
+              <p className="block-hint">数据库里还没有地块记录，无法查询检测记录。</p>
+            ) : null}
+
+            {historyState.status === 'loading' ? (
+              <p className="state-panel" role="status" aria-live="polite">
+                正在读取检测记录…
+              </p>
+            ) : null}
+            {historyState.status === 'error' ? (
+              <>
+                <p className="error-text" role="alert">
+                  {historyState.message}
+                </p>
+                <div className="form-actions">
+                  <button className="button button-small button-ghost" type="button" onClick={() => setHistoryReload((v) => v + 1)}>
+                    重试
+                  </button>
+                </div>
+              </>
+            ) : null}
+            {historyState.status === 'ready' && historyState.data.records.length === 0 ? (
+              <p className="block-hint">
+                地块「{historyState.data.plot.code} · {historyState.data.plot.name}」暂无已保存的检测记录，无法导出 CSV。
+              </p>
+            ) : null}
+
+            {historyData && historyData.records.length > 0 ? (
+              <>
+                <p className="muted">
+                  地块 {historyData.plot.code} · {historyData.plot.name}：共 {historyData.records.length} 条检测记录（按拍摄时间倒序，显示最近{' '}
+                  {Math.min(5, historyData.records.length)} 条）。
+                </p>
+                <div className="table-scroll">
+                  <table className="status-table compact detections-table">
+                    <thead>
+                      <tr>
+                        <th>采集 / 检测</th>
+                        <th>拍摄时间</th>
+                        <th>模型版本</th>
+                        <th>计数（原始 → 采用）</th>
+                        <th>覆盖面积 S</th>
+                        <th>密度</th>
+                        <th>平均置信度</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {historyData.records.slice(0, 5).map((record) => {
+                        const effective = record.correctedCount ?? record.detectedCount;
+                        const density =
+                          record.coverageAreaM2 != null && record.coverageAreaM2 > 0
+                            ? effective / record.coverageAreaM2
+                            : null;
+                        return (
+                          <tr key={record.detectionId}>
+                            <td>
+                              #{record.captureId} / #{record.detectionId}
+                            </td>
+                            <td>{formatLocalDateTime(record.capturedAt)}</td>
+                            <td>{record.modelVersion}</td>
+                            <td>
+                              {record.detectedCount} → {effective}
+                              {record.correctedCount == null ? '（未修正）' : ''}
+                            </td>
+                            <td>{record.coverageAreaM2 != null ? `${record.coverageAreaM2.toFixed(4)} m²` : '—'}</td>
+                            <td>{density != null ? `${density.toFixed(2)} 穗/m²` : '—'}</td>
+                            <td>{record.meanConfidence != null ? record.meanConfidence.toFixed(4) : '—'}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="form-actions">
+                  <button
+                    className="button button-small"
+                    type="button"
+                    disabled={!canExportDetections}
+                    onClick={handleExportDetections}
+                  >
+                    导出检测记录 CSV
+                  </button>
+                </div>
+              </>
+            ) : null}
+
+            {exportNotice ? (
+              <p
+                className={`trend-export-notice${exportNotice.tone === 'error' ? ' is-error' : ''}`}
+                role="status"
+                aria-live="polite"
+              >
+                {exportNotice.text}
+              </p>
+            ) : null}
           </Card>
 
           <Card title="数据来源与模型口径" className="section-card">

@@ -1901,6 +1901,28 @@ h3 {
   font-weight: 500;
 }
 
+/* ---------- 检测记录导出 ---------- */
+.detection-history-select {
+  max-width: 380px;
+  margin-top: 12px;
+}
+
+.table-scroll {
+  margin-top: 12px;
+  overflow-x: auto;
+  border-radius: 10px;
+}
+
+.detections-table th,
+.detections-table td {
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.detections-table td:first-child {
+  font-weight: 600;
+}
+
 /* ---------- 登录与注册页 ---------- */
 .auth-page {
   display: grid;

@@ -197,6 +197,40 @@ export interface DetectionSaved {
   };
 }
 
+export interface PlotDetectionItem {
+  captureId: number;
+  detectionId: number;
+  type: 'SPIKE' | 'SEEDLING' | 'LODGING';
+  capturedAt: string;
+  imagePath: string;
+  imageHash: string;
+  width: number;
+  height: number;
+  coverageAreaM2: number | null;
+  modelVersion: string;
+  detectedCount: number;
+  correctedCount: number | null;
+  meanConfidence: number | null;
+  boxCount: number;
+  detectionCreatedAt: string;
+}
+
+export interface PlotDetectionsResponse {
+  plot: {
+    id: number;
+    code: string;
+    name: string;
+    areaMu: number;
+    variety: { id: number; name: string } | null;
+  };
+  records: PlotDetectionItem[];
+}
+
+/** 查询某地块已落库的检测记录（A-2 导出数据源）。 */
+export function fetchPlotDetections(plotId: number): Promise<PlotDetectionsResponse> {
+  return request<PlotDetectionsResponse>(`/plots/${plotId}/detections`);
+}
+
 /** 保存检测记录（服务端事务写入 captures + detection_results；图像二进制不落库）。 */
 export function createDetectionRecord(payload: DetectionPayload): Promise<DetectionSaved> {
   return request<DetectionSaved>('/detections', { method: 'POST', body: JSON.stringify(payload) });
