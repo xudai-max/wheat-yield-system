@@ -44,10 +44,17 @@ model User {
 model Variety {
   id                   Int      @id @default(autoincrement())
   name                 String   @unique
-  grainsPerSpike       Float // 穗粒数
-  thousandGrainWeightG Float // 千粒重（克）
+  grainsPerSpike       Float // 穗粒数（粒/穗），审定公告口径的代表值
+  thousandGrainWeightG Float // 千粒重（克），审定公告口径的代表值
   grainsTolerance      Float    @default(0.15) // 穗粒数容差 ±15%
   tgwTolerance         Float    @default(0.10) // 千粒重容差 ±10%
+  // 来源与审定信息（可空：手动新增的品种允许不填；种子数据见 prisma/seed/varieties.json）
+  approvalNo             String? // 审定编号（多个用 / 分隔）
+  spikesPerMuWan         Float? // 审定亩穗数（万穗/亩），代表值
+  theoreticalYieldKgPerMu Float? // 审定公告理论亩产（kg/亩），仅单值口径填写
+  source                 String? // 参数出处（文件/网页名称）
+  sourceUrl              String? // 主要出处链接
+  note                   String? @db.Text // 口径备注（区间、待核事项等）
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 

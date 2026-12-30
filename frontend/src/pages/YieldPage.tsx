@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react';
 import type { ChangeEvent } from 'react';
 
+import { VARIETIES } from '../lib/varieties';
+import type { VarietySeed } from '../lib/varieties';
 import { estimateYield, formatNumber } from '../lib/yield';
 
 interface FormState {
+  varietyName: string; // '' 表示"示例：中位田块"
   spikesWan: string;
   grains: string;
   tgw: string;
@@ -11,10 +14,13 @@ interface FormState {
   tgwTol: string;
 }
 
+// 默认示例改用中位田块口径（40 万穗/亩 × 33 粒 × 44 g ≈ 580.8 kg/亩），
+// 不再用由全省平均 441 kg 反推的 30.6 万穗（见 wheat-data/毕设数据清单.md §6.6）
+const SAMPLE_FORM = { spikesWan: '40', grains: '33', tgw: '44' };
+
 const INITIAL_FORM: FormState = {
-  spikesWan: '30.6',
-  grains: '32',
-  tgw: '45.1',
+  varietyName: '',
+  ...SAMPLE_FORM,
   grainsTol: '15',
   tgwTol: '10',
 };
@@ -104,9 +110,27 @@ function buildComputed(form: FormState): Computed {
 export default function YieldPage() {
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
   const computed = useMemo(() => buildComputed(form), [form]);
+  const selectedVariety: VarietySeed | undefined = VARIETIES.find((v) => v.name === form.varietyName);
 
   const update = (key: keyof FormState) => (event: ChangeEvent<HTMLInputElement>) => {
     setForm((prev) => ({ ...prev, [key]: event.target.value }));
+  };
+
+  // 选择品种时只预填穗粒数、千粒重（审定公告口径）；亩穗数由标定 + 计数得到，保持用户当前值
+  const handleVarietyChange = (event: ChangeEvent<HTMLSelectElement>) => {
+    const name = event.target.value;
+    if (name === '') {
+      setForm((prev) => ({ ...prev, varietyName: '', ...SAMPLE_FORM }));
+      return;
+    }
+    const variety = VARIETIES.find((v) => v.name === name);
+    if (!variety) return;
+    setForm((prev) => ({
+      ...prev,
+      varietyName: name,
+      grains: String(variety.grainsPerSpike),
+      tgw: String(variety.thousandGrainWeightG),
+    }));
   };
 
   return (
@@ -127,6 +151,18 @@ export default function YieldPage() {
           <h2>输入参数</h2>
           <div className="form-grid">
             <label className="field">
+              <span>品种（预填审定参数）</span>
+              <select value={form.varietyName} onChange={handleVarietyChange}>
+                <option value="">示例：中位田块（40 万穗 × 33 粒 × 44 g）</option>
+                {VARIETIES.map((v) => (
+                  <option key={v.name} value={v.name}>
+                    {v.name}
+                  </option>
+                ))}
+              </select>
+              <small>选择品种后自动填入穗粒数与千粒重（审定公告口径），仍可手动改；亩穗数不随之改动</small>
+            </label>
+            <label className="field">
               <span>亩穗数（万穗 / 亩）</span>
               <input
                 type="number"
@@ -140,12 +176,12 @@ export default function YieldPage() {
             <label className="field">
               <span>穗粒数（粒 / 穗）</span>
               <input type="number" min="1" step="1" value={form.grains} onChange={update('grains')} />
-              <small>按品种查表，默认 32 粒</small>
+              <small>按品种查表，选品种后自动填入，可改；示例值 33 粒</small>
             </label>
             <label className="field">
               <span>千粒重（克）</span>
               <input type="number" min="1" step="0.1" value={form.tgw} onChange={update('tgw')} />
-              <small>可录入实测值覆盖默认值，默认 45.1 g</small>
+              <small>可录入实测值覆盖默认值；示例值 44 g</small>
             </label>
             <label className="field">
               <span>穗粒数容差（± %）</span>
@@ -172,6 +208,22 @@ export default function YieldPage() {
               <small>千粒重取年均值的波动范围，默认 10%</small>
             </label>
           </div>
+          {selectedVariety ? (
+            <p className="variety-source">
+              <strong>{selectedVariety.name}</strong>
+              {selectedVariety.approvalNo ? `（${selectedVariety.approvalNo}）` : ''}：审定亩穗数{' '}
+              {selectedVariety.spikesPerMuWan ?? '—'} 万穗/亩，审定理论亩产{' '}
+              {selectedVariety.theoreticalYieldKgPerMu != null
+                ? `${formatNumber(selectedVariety.theoreticalYieldKgPerMu, 1)} kg/亩`
+                : '公告未给'}。参数出处：{selectedVariety.source}
+              {selectedVariety.note ? `。备注：${selectedVariety.note}` : ''}
+            </p>
+          ) : (
+            <p className="variety-source">
+              当前为示例参数（中位田块 40 万穗/亩 × 33 粒 × 44 g，理论亩产约 580.8 kg/亩），仅作演示，
+              不代表任何田块实测值；可在上方选择品种改用审定公告参数。
+            </p>
+          )}
         </article>
 
         <article className="card result-card">
@@ -223,6 +275,9 @@ export default function YieldPage() {
             </p>
             <p className="muted">
               参数来源：穗粒数与千粒重为品种查表值，可在品种参数中按实测值覆盖；同时计算下界与上界得到保守区间。
+              {selectedVariety
+                ? `当前按 ${selectedVariety.name} 的审定公告口径填参（${selectedVariety.source}）。`
+                : '当前为示例参数，未绑定具体品种。'}
             </p>
           </article>
 

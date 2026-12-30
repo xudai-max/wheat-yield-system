@@ -51,7 +51,7 @@ wheat-yield-system/
 | GWHD 标注转换（M3 数据准备） | `vision/scripts/gwhd_to_yolo.py` | **已实现** | CSV → YOLO 标签、训练/验证划分、`wheat.yaml` |
 | Python 视觉服务 | `vision/wheat_vision/service.py` | 骨架 | `/health`、`/api/v1/calibrate`、`/api/v1/yield/estimate`；`/detect` 待模型就绪后接入 |
 | 服务端（M1 接口） | `server/` | 骨架 | Fastify + Prisma；健康检查、品种参数与地块接口；数据模型覆盖 M1～M7 |
-| 前端页面 | `frontend/` | 骨架 | 布局 + 9 个路由；**产量估算计算器已可用**，其余模块为占位页 |
+| 前端页面 | `frontend/` | 骨架 | 布局 + 9 个路由；**产量估算计算器已可用**（13 个河南主栽品种下拉、审定参数/来源展示，默认示例为中位田块 40 万穗 × 33 粒 × 44 g），其余模块为占位页 |
 | YOLOv8 检测模型（M3 / M5 / M7） | `vision/wheat_vision/detector.py` | 待训练 | GWHD 2021 已转为单类 YOLO：实测 6512 图 / 275,371 框，全部 1024×1024；`yolov8n` 基线待跑，权重不入库 |
 | 登录注册与角色（基础支撑） | `server/` + `frontend/` | 未开始 | 阶段五接入 |
 
@@ -89,9 +89,11 @@ cd server
 cp .env.example .env            # 修改 DATABASE_URL 为本地 MySQL 连接串
 npm install
 npx prisma migrate dev --name init   # 首次建库建表（需 MySQL 已启动）
+npm run seed                         # 写入 13 个河南主栽品种种子数据（见 server/prisma/seed/README.md）
 npm run dev                          # http://127.0.0.1:3000
 ```
 
+- 种子数据离线校验（不需要数据库）：`npm run seed:validate`
 - 健康检查：`GET http://127.0.0.1:3000/api/health`
 - 已实现接口：`GET/POST /api/varieties`，`GET/POST/PATCH/DELETE /api/plots`、`GET /api/plots/:id`
 - MySQL 未启动时也可运行 `npm run typecheck`；健康检查不依赖数据库
