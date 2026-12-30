@@ -1901,8 +1901,9 @@ h3 {
   font-weight: 500;
 }
 
-/* ---------- 检测记录导出 ---------- */
-.detection-history-select {
+/* ---------- 检测记录 / 估产记录导出 ---------- */
+.detection-history-select,
+.yield-history-select {
   max-width: 380px;
   margin-top: 12px;
 }
@@ -1921,6 +1922,23 @@ h3 {
 
 .detections-table td:first-child {
   font-weight: 600;
+}
+
+.yield-records-table th,
+.yield-records-table td {
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.yield-records-table td:first-child {
+  font-weight: 600;
+}
+
+.yield-records-table td.note-cell {
+  min-width: 220px;
+  max-width: 360px;
+  white-space: normal;
+  word-break: break-word;
 }
 
 /* ---------- 登录与注册页 ---------- */

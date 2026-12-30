@@ -13,6 +13,7 @@ import { healthRoutes } from './routes/health.js';
 import { plotRoutes } from './routes/plots.js';
 import { trendRoutes } from './routes/trend.js';
 import { varietyRoutes } from './routes/varieties.js';
+import { yieldEstimateRoutes } from './routes/yieldEstimates.js';
 
 export function buildApp() {
   const jwtSecret = process.env.JWT_SECRET;
@@ -58,6 +59,7 @@ export function buildApp() {
   app.register(plotRoutes, { prefix: '/api' });
   app.register(detectionRoutes, { prefix: '/api' });
   app.register(trendRoutes, { prefix: '/api' });
+  app.register(yieldEstimateRoutes, { prefix: '/api' });
 
   return app;
 }

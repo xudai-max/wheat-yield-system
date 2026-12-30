@@ -44,14 +44,14 @@ const STATUS_ROWS: StatusRow[] = [
     state: '已联调',
     tone: 'done',
     detail:
-      'Fastify + Prisma + MySQL：/api/health、注册/登录/me（bcrypt 密码哈希 + JWT 令牌）、GET/POST /api/varieties、/api/plots 增删改查、POST /api/detections、GET /api/plots/:id/detections、GET /api/plots/:id/trend 已在本地 MySQL 8 完成迁移与 seed（13 个品种）；业务接口未登录返回 401，地块与检测记录按角色/归属隔离（FARMER 仅本人，AGRI_STAFF 全部可读/本人可写，ADMIN 全部读写与品种维护）；server/.env 不入库，按 README 配置即可复现。',
+      'Fastify + Prisma + MySQL：/api/health、注册/登录/me（bcrypt 密码哈希 + JWT 令牌）、GET/POST /api/varieties、/api/plots 增删改查、POST /api/detections、GET /api/plots/:id/detections、GET /api/plots/:id/trend、GET/POST /api/plots/:id/yield-estimates 已在本地 MySQL 8 完成迁移与 seed（13 个品种）；业务接口未登录返回 401，地块/检测记录/估产记录按角色/归属隔离（FARMER 仅本人，AGRI_STAFF 全部可读/本人可写，ADMIN 全部读写与品种维护）；server/.env 不入库，按 README 配置即可复现。',
   },
   {
     module: 'frontend/ 前端',
     state: '主体可用',
     tone: 'partial',
     detail:
-      '9 个路由已统一外壳与设计变量；登录 / 注册（登录页、路由守卫、令牌自动携带、401 失效回登录页、当前用户与退出）已接入真实接口；产量估算（/yield）、地块建档（/plots 增删改查）、采集与标定（/capture）、麦穗检测计数（/detection 含检测记录保存与按地块导出 CSV）、多期长势对比（/trend 原生 SVG 趋势图 + SVG/CSV 导出）均已真实可用并完成本地数据库联调；基本苗为阶段五占位，倒伏为扩展模块仅原型。',
+      '9 个路由已统一外壳与设计变量；登录 / 注册（登录页、路由守卫、令牌自动携带、401 失效回登录页、当前用户与退出）已接入真实接口；产量估算（/yield 三要素计算器、当前结果 CSV 导出、按地块保存并导出估产记录）、地块建档（/plots 增删改查）、采集与标定（/capture）、麦穗检测计数（/detection 含检测记录保存与按地块导出 CSV）、多期长势对比（/trend 原生 SVG 趋势图 + SVG/CSV 导出）均已真实可用并完成本地数据库联调；基本苗为阶段五占位，倒伏为扩展模块仅原型。',
   },
   {
     module: 'M5 基本苗计数',
@@ -64,7 +64,7 @@ const STATUS_ROWS: StatusRow[] = [
     state: '已联调',
     tone: 'done',
     detail:
-      '服务端 GET /api/plots/:id/trend 与前端原生 SVG 趋势图、各期记录卡片已实现并完成本地数据库联调（按拍摄时间聚合各期记录，单期给出提示、失败时显示失败态，不编造趋势）；趋势页已支持导出独立 SVG 与记录明细 CSV（纯前端本地生成，不修改数据库）；检测页已支持按地块导出已落库检测记录 CSV；估产结果导出、PDF 报告尚未实现。',
+      '服务端 GET /api/plots/:id/trend 与前端原生 SVG 趋势图、各期记录卡片已实现并完成本地数据库联调（按拍摄时间聚合各期记录，单期给出提示、失败时显示失败态，不编造趋势）；趋势页已支持导出独立 SVG 与记录明细 CSV（纯前端本地生成，不修改数据库）；检测页已支持按地块导出已落库检测记录 CSV；估产页已支持导出当前计算结果 CSV 及按地块保存/导出估产记录 CSV（服务端复算并落库参数快照）；仅 PDF 报告尚未实现。',
   },
   {
     module: 'M7 倒伏评估（扩展）',

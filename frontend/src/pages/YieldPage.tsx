@@ -1,10 +1,20 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent } from 'react';
+import { Link } from 'react-router-dom';
 
 import { Badge, Card, PageHeader } from '../components/ui';
+import { createYieldEstimate, fetchPlotYieldEstimates, fetchPlots } from '../lib/api';
+import type { PlotRecord, PlotYieldEstimatesResponse } from '../lib/api';
+import { downloadTextFile, formatLocalDateTime } from '../lib/exportUtils';
 import { VARIETIES } from '../lib/varieties';
 import type { VarietySeed } from '../lib/varieties';
-import { estimateYield, formatNumber } from '../lib/yield';
+import { MU_TO_M2, estimateYield, formatNumber } from '../lib/yield';
+import {
+  buildCurrentYieldCsv,
+  buildSavedYieldCsv,
+  currentYieldFilename,
+  savedYieldFilename,
+} from '../lib/yieldExport';
 
 interface FormState {
   varietyName: string; // '' 表示"示例：中位田块"
@@ -44,6 +54,21 @@ type Computed =
       tgwTolPct: number;
     }
   | { ok: false; error: string };
+
+type PlotsState =
+  | { status: 'loading' }
+  | { status: 'ready'; plots: PlotRecord[] }
+  | { status: 'error'; message: string };
+
+type EstimatesState =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'ready'; data: PlotYieldEstimatesResponse };
+
+type Notice = { tone: 'ok' | 'error'; text: string };
+
+const PARAMETER_SOURCE_MAX = 180;
 
 function toNumber(value: string): number {
   return value.trim() === '' ? Number.NaN : Number(value);
@@ -108,10 +133,91 @@ function buildComputed(form: FormState): Computed {
   }
 }
 
+/** 生成落库参数来源快照文本（≤180 字符，匹配服务端 VARCHAR(191)）。 */
+function buildParameterSource(
+  form: FormState,
+  selectedVariety: VarietySeed | undefined,
+  computed: Extract<Computed, { ok: true }>,
+  manualOverride: boolean,
+): string {
+  const adjust = manualOverride ? '，穗粒数/千粒重已手动调整' : '';
+  const varietyPart = selectedVariety
+    ? `品种：${selectedVariety.name}（审定公告口径${adjust}）`
+    : `品种：示例中位田块（未绑定品种，仅演示${adjust}）`;
+  const text = `${varietyPart}；容差：穗粒数±${computed.grainsTolPct}%、千粒重±${computed.tgwTolPct}%；亩穗数：用户输入 ${form.spikesWan.trim()} 万穗/亩；口径：理论估算值，非实测产量`;
+  return text.length > PARAMETER_SOURCE_MAX ? `${text.slice(0, PARAMETER_SOURCE_MAX - 1)}…` : text;
+}
+
 export default function YieldPage() {
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
   const computed = useMemo(() => buildComputed(form), [form]);
   const selectedVariety: VarietySeed | undefined = VARIETIES.find((v) => v.name === form.varietyName);
+
+  const [plotsState, setPlotsState] = useState<PlotsState>({ status: 'loading' });
+  const [selectedPlotId, setSelectedPlotId] = useState('');
+  const [estimatesState, setEstimatesState] = useState<EstimatesState>({ status: 'idle' });
+  const [estimatesReload, setEstimatesReload] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [saveNotice, setSaveNotice] = useState<Notice | null>(null);
+  const [savedExportNotice, setSavedExportNotice] = useState<Notice | null>(null);
+  const [currentExportNotice, setCurrentExportNotice] = useState<Notice | null>(null);
+
+  const manualOverride = computed.ok
+    ? selectedVariety
+      ? toNumber(form.grains) !== selectedVariety.grainsPerSpike ||
+        toNumber(form.tgw) !== selectedVariety.thousandGrainWeightG
+      : toNumber(form.grains) !== 33 || toNumber(form.tgw) !== 44
+    : false;
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchPlots()
+      .then((plots) => {
+        if (cancelled) return;
+        setPlotsState({ status: 'ready', plots });
+        setSelectedPlotId((prev) =>
+          prev && plots.some((plot) => String(plot.id) === prev) ? prev : plots.length > 0 ? String(plots[0].id) : '',
+        );
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setPlotsState({
+          status: 'error',
+          message: error instanceof Error ? error.message : '无法加载地块列表',
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedPlotId) {
+      setEstimatesState({ status: 'idle' });
+      return;
+    }
+    let cancelled = false;
+    setEstimatesState({ status: 'loading' });
+    fetchPlotYieldEstimates(Number(selectedPlotId))
+      .then((data) => {
+        if (!cancelled) setEstimatesState({ status: 'ready', data });
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setEstimatesState({
+            status: 'error',
+            message: error instanceof Error ? error.message : '无法加载估产记录',
+          });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedPlotId, estimatesReload]);
+
+  useEffect(() => {
+    setCurrentExportNotice(null);
+  }, [form]);
 
   const update = (key: keyof FormState) => (event: ChangeEvent<HTMLInputElement>) => {
     setForm((prev) => ({ ...prev, [key]: event.target.value }));
@@ -132,6 +238,97 @@ export default function YieldPage() {
       grains: String(variety.grainsPerSpike),
       tgw: String(variety.thousandGrainWeightG),
     }));
+  };
+
+  const handlePlotChange = (event: ChangeEvent<HTMLSelectElement>) => {
+    setSelectedPlotId(event.target.value);
+    setSaveNotice(null);
+    setSavedExportNotice(null);
+  };
+
+  // A-3：导出当前计算器结果（不落库，仅保存一份可复核的估产快照）
+  const handleCurrentExport = () => {
+    if (!computed.ok) return;
+    try {
+      const now = new Date();
+      const filename = currentYieldFilename(form.varietyName || null, now);
+      const csv = buildCurrentYieldCsv({
+        generatedAt: now,
+        varietyName: form.varietyName || null,
+        varietySource: selectedVariety?.source ?? null,
+        spikesWan: toNumber(form.spikesWan),
+        spikesPerM2: computed.spikesPerMu / MU_TO_M2,
+        spikesPerMu: computed.spikesPerMu,
+        grainsPerSpike: toNumber(form.grains),
+        thousandGrainWeightG: toNumber(form.tgw),
+        grainsTolPct: computed.grainsTolPct,
+        tgwTolPct: computed.tgwTolPct,
+        base: computed.base,
+        low: computed.low,
+        high: computed.high,
+        manualOverride,
+        sensitivity: computed.sensitivity,
+      });
+      downloadTextFile(filename, csv, 'text/csv;charset=utf-8');
+      setCurrentExportNotice({
+        tone: 'ok',
+        text: `已导出 ${filename}：当前理论亩产 ${formatNumber(computed.base, 2)} kg/亩（含参数快照与敏感性分析，UTF-8 带 BOM，可直接用 Excel 打开）。`,
+      });
+    } catch (error) {
+      setCurrentExportNotice({
+        tone: 'error',
+        text: `导出失败：${error instanceof Error ? error.message : '未知错误'}`,
+      });
+    }
+  };
+
+  // A-3：保存估产记录到所选地块（服务端复算并写入参数快照）
+  const handleSaveEstimate = async () => {
+    if (!computed.ok || !selectedPlotId || saving) return;
+    setSaving(true);
+    setSaveNotice(null);
+    try {
+      const { record } = await createYieldEstimate(Number(selectedPlotId), {
+        spikesPerMu: computed.spikesPerMu,
+        grainsPerSpike: toNumber(form.grains),
+        thousandGrainWeightG: toNumber(form.tgw),
+        grainsTolerance: computed.grainsTolPct / 100,
+        tgwTolerance: computed.tgwTolPct / 100,
+        parameterSource: buildParameterSource(form, selectedVariety, computed, manualOverride),
+      });
+      setSaveNotice({
+        tone: 'ok',
+        text: `已保存为估产记录 #${record.id}（服务端复算：理论亩产 ${formatNumber(record.yieldKgPerMu, 2)} kg/亩，区间 [${formatNumber(record.yieldLowKgPerMu, 2)}, ${formatNumber(record.yieldHighKgPerMu, 2)}]）。`,
+      });
+      setEstimatesReload((v) => v + 1);
+    } catch (error) {
+      setSaveNotice({
+        tone: 'error',
+        text: `保存失败：${error instanceof Error ? error.message : '未知错误'}`,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // A-3：按地块导出已保存估产记录明细 CSV（纯前端本地生成，不修改数据库）
+  const handleSavedExport = () => {
+    if (estimatesState.status !== 'ready' || estimatesState.data.records.length === 0) return;
+    try {
+      const now = new Date();
+      const filename = savedYieldFilename(estimatesState.data, now);
+      const csv = buildSavedYieldCsv(estimatesState.data);
+      downloadTextFile(filename, csv, 'text/csv;charset=utf-8');
+      setSavedExportNotice({
+        tone: 'ok',
+        text: `已导出 ${filename}：共 ${estimatesState.data.records.length} 条估产记录（UTF-8 带 BOM，可直接用 Excel 打开）。`,
+      });
+    } catch (error) {
+      setSavedExportNotice({
+        tone: 'error',
+        text: `导出失败：${error instanceof Error ? error.message : '未知错误'}`,
+      });
+    }
   };
 
   // 区间刻度条：理论值在 [下界, 上界] 中的相对位置（0%~100%）
@@ -292,6 +489,25 @@ export default function YieldPage() {
           <p className="disclaimer">
             ⚠ 口径提示：本结果为“由穗数推算的理论值”，不等同实测产量；穗粒数与千粒重取自品种审定/简介资料，田间实测后应口径覆盖。
           </p>
+          <div className="form-actions">
+            <button
+              className="button button-small"
+              type="button"
+              disabled={!computed.ok}
+              onClick={handleCurrentExport}
+            >
+              导出当前结果 CSV
+            </button>
+          </div>
+          {currentExportNotice ? (
+            <p
+              className={`trend-export-notice${currentExportNotice.tone === 'error' ? ' is-error' : ''}`}
+              role="status"
+              aria-live="polite"
+            >
+              {currentExportNotice.text}
+            </p>
+          ) : null}
         </Card>
       </div>
 
@@ -442,8 +658,166 @@ export default function YieldPage() {
         </>
       )}
 
+      <Card title="保存与导出估产记录（按地块）" className="section-card">
+        <p className="muted">
+          调用服务端 <code>POST /api/plots/:id/yield-estimates</code> 把当前计算结果保存到所选地块（服务端按同一三要素公式复算，并写入亩穗数、穗粒数、千粒重、区间与参数来源快照）；
+          <code>GET /api/plots/:id/yield-estimates</code> 读取已保存记录并导出明细 CSV。口径均为理论估算值，非实测产量。
+        </p>
+        {plotsState.status === 'error' ? (
+          <p className="error-text" role="alert">
+            无法加载地块列表：{plotsState.message}（数据库未配置或服务端未启动）。地块选择不可用，估产记录暂不能保存。
+          </p>
+        ) : null}
+        {plotsState.status === 'ready' && plotsState.plots.length === 0 ? (
+          <p className="block-hint">
+            数据库里还没有地块记录，请先到
+            <Link className="inline-link" to="/plots">
+              地块建档
+            </Link>
+            创建地块后再保存估产记录。
+          </p>
+        ) : null}
+        <label className="field yield-history-select">
+          <span>选择地块</span>
+          <select
+            value={selectedPlotId}
+            disabled={plotsState.status !== 'ready' || plotsState.plots.length === 0}
+            onChange={handlePlotChange}
+          >
+            <option value="">
+              {plotsState.status === 'loading'
+                ? '正在加载地块…'
+                : plotsState.status === 'error'
+                  ? '地块列表不可用'
+                  : plotsState.plots.length === 0
+                    ? '暂无地块'
+                    : '请选择地块'}
+            </option>
+            {plotsState.status === 'ready'
+              ? plotsState.plots.map((plot) => (
+                  <option key={plot.id} value={plot.id}>
+                    {plot.code} · {plot.name}
+                  </option>
+                ))
+              : null}
+          </select>
+        </label>
+        {!computed.ok ? (
+          <p className="block-hint">当前参数不合法：{computed.error}。修正后才能保存到地块。</p>
+        ) : null}
+        <div className="form-actions">
+          <button
+            className="button button-small"
+            type="button"
+            disabled={
+              !computed.ok ||
+              saving ||
+              plotsState.status !== 'ready' ||
+              plotsState.plots.length === 0 ||
+              !selectedPlotId
+            }
+            onClick={() => void handleSaveEstimate()}
+          >
+            {saving ? '保存中…' : '保存当前结果到地块'}
+          </button>
+        </div>
+        {saveNotice ? (
+          <p
+            className={`trend-export-notice${saveNotice.tone === 'error' ? ' is-error' : ''}`}
+            role="status"
+            aria-live="polite"
+          >
+            {saveNotice.text}
+          </p>
+        ) : null}
+
+        {estimatesState.status === 'loading' ? (
+          <p className="state-panel" role="status" aria-live="polite">
+            正在读取估产记录…
+          </p>
+        ) : null}
+        {estimatesState.status === 'error' ? (
+          <>
+            <p className="error-text" role="alert">
+              {estimatesState.message}
+            </p>
+            <div className="form-actions">
+              <button
+                className="button button-small button-ghost"
+                type="button"
+                onClick={() => setEstimatesReload((v) => v + 1)}
+              >
+                重试
+              </button>
+            </div>
+          </>
+        ) : null}
+        {estimatesState.status === 'ready' && estimatesState.data.records.length === 0 ? (
+          <p className="block-hint">
+            地块「{estimatesState.data.plot.code} · {estimatesState.data.plot.name}」暂无已保存的估产记录，无法导出 CSV。
+          </p>
+        ) : null}
+        {estimatesState.status === 'ready' && estimatesState.data.records.length > 0 ? (
+          <>
+            <p className="muted">
+              地块 {estimatesState.data.plot.code} · {estimatesState.data.plot.name}：共{' '}
+              {estimatesState.data.records.length} 条估产记录（按保存时间倒序，显示最近{' '}
+              {Math.min(5, estimatesState.data.records.length)} 条）。
+            </p>
+            <div className="table-scroll">
+              <table className="status-table compact yield-records-table">
+                <thead>
+                  <tr>
+                    <th>记录</th>
+                    <th>保存时间</th>
+                    <th>亩穗数（穗/亩）</th>
+                    <th>穗粒数 / 千粒重</th>
+                    <th>理论亩产</th>
+                    <th>区间（kg/亩）</th>
+                    <th>参数来源</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {estimatesState.data.records.slice(0, 5).map((record) => (
+                    <tr key={record.id}>
+                      <td>#{record.id}</td>
+                      <td>{formatLocalDateTime(record.createdAt)}</td>
+                      <td>{formatNumber(record.spikesPerMu, 2)}</td>
+                      <td>
+                        {record.grainsPerSpike} 粒 / {record.thousandGrainWeightG} g
+                      </td>
+                      <td>{formatNumber(record.yieldKgPerMu, 2)} kg/亩</td>
+                      <td>
+                        {formatNumber(record.yieldLowKgPerMu, 2)} ~ {formatNumber(record.yieldHighKgPerMu, 2)}
+                      </td>
+                      <td className="note-cell" title={record.parameterSource ?? ''}>
+                        {record.parameterSource ?? '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="form-actions">
+              <button className="button button-small" type="button" onClick={handleSavedExport}>
+                导出已保存估产记录 CSV
+              </button>
+            </div>
+            {savedExportNotice ? (
+              <p
+                className={`trend-export-notice${savedExportNotice.tone === 'error' ? ' is-error' : ''}`}
+                role="status"
+                aria-live="polite"
+              >
+                {savedExportNotice.text}
+              </p>
+            ) : null}
+          </>
+        ) : null}
+      </Card>
+
       <p className="hint">
-        本页计算与视觉服务 <code>POST /api/v1/yield/estimate</code> 使用同一套公式；接入地块与估产记录后，结果将落库并关联参数快照。
+        本页计算与视觉服务 <code>POST /api/v1/yield/estimate</code> 使用同一套公式；当前结果可直接导出 CSV，也可保存为地块估产记录（写入参数快照）后按地块导出。
       </p>
     </section>
   );

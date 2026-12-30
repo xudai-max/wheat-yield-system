@@ -266,3 +266,61 @@ export interface PlotTrendResponse {
 export function fetchPlotTrend(plotId: number): Promise<PlotTrendResponse> {
   return request<PlotTrendResponse>(`/plots/${plotId}/trend`);
 }
+
+export interface YieldEstimatePayload {
+  /** 亩穗数（穗/亩） */
+  spikesPerMu: number;
+  /** 穗粒数（粒/穗） */
+  grainsPerSpike: number;
+  /** 千粒重（克） */
+  thousandGrainWeightG: number;
+  /** 穗粒数容差，0~1 小数（如 0.15 表示 ±15%） */
+  grainsTolerance: number;
+  /** 千粒重容差，0~1 小数 */
+  tgwTolerance: number;
+  /** 参数来源与口径说明快照（≤180 字符） */
+  parameterSource?: string;
+}
+
+export interface YieldEstimateItem {
+  id: number;
+  plotId: number;
+  captureId: number | null;
+  spikesPerM2: number | null;
+  spikesPerMu: number;
+  grainsPerSpike: number;
+  thousandGrainWeightG: number;
+  yieldKgPerMu: number;
+  yieldLowKgPerMu: number;
+  yieldHighKgPerMu: number;
+  parameterSource: string | null;
+  isTheoretical: boolean;
+  createdAt: string;
+}
+
+export interface PlotYieldEstimatesResponse {
+  plot: {
+    id: number;
+    code: string;
+    name: string;
+    areaMu: number;
+    variety: { id: number; name: string } | null;
+  };
+  records: YieldEstimateItem[];
+}
+
+/** 查询某地块已保存的估产记录（A-3 导出数据源）。 */
+export function fetchPlotYieldEstimates(plotId: number): Promise<PlotYieldEstimatesResponse> {
+  return request<PlotYieldEstimatesResponse>(`/plots/${plotId}/yield-estimates`);
+}
+
+/** 保存估产记录：服务端按三要素公式复算并落库参数快照。 */
+export function createYieldEstimate(
+  plotId: number,
+  payload: YieldEstimatePayload,
+): Promise<{ record: YieldEstimateItem }> {
+  return request<{ record: YieldEstimateItem }>(`/plots/${plotId}/yield-estimates`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
