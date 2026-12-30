@@ -17,6 +17,9 @@ export default function LodgingPage() {
         '约 300 张样本量限制在结论中明确标注',
         '不替代保险公司的现场查勘结论',
       ]}
+      badgeText="扩展模块 · 仅原型"
+      badgeTone="extension"
+      note="扩展模块，仅原型：E5 倒伏实验尚未开始，无倒伏模型、无查勘记录落库与 PDF 导出接口；本页不提供上传、评估或任何示例倒伏率。"
     />
   );
 }
