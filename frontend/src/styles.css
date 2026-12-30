@@ -931,6 +931,174 @@ h3 {
   margin-top: 16px;
 }
 
+/* ---------- 通用交互：按钮 / 表单校验 / 三态 ---------- */
+.button {
+  cursor: pointer;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.button-ghost:disabled:hover {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.field-error {
+  color: var(--danger) !important;
+  font-weight: 600;
+}
+
+.field input[aria-invalid="true"],
+.field select[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.state-panel {
+  padding: 18px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--ink-soft);
+  text-align: center;
+  background: var(--panel-soft);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+
+.state-panel-empty p {
+  margin: 0;
+}
+
+.state-panel-empty p + p {
+  margin-top: 6px;
+}
+
+.state-panel-empty .muted {
+  margin-top: 6px;
+}
+
+.link-button {
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--brand-dark);
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}
+
+.link-button-danger {
+  color: var(--danger);
+}
+
+.row-actions {
+  display: flex;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.cell-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.table-footnote {
+  margin: 10px 0 0;
+}
+
+/* ---------- 地块建档页 ---------- */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 15px 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.stat-tile-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.stat-tile strong {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.stat-tile small {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  margin-bottom: 14px;
+}
+
+.toolbar-search {
+  flex: 2 1 260px;
+}
+
+.toolbar-filter {
+  flex: 1 1 180px;
+}
+
+.toolbar-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding-bottom: 1px;
+}
+
+.plots-table-wrap {
+  border-radius: var(--radius-sm);
+}
+
+.plots-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.plot-form .form-grid {
+  margin-bottom: 4px;
+}
+
+.plot-form .error-text {
+  margin-top: 14px;
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
 .disclaimer {
   padding-top: 16px;
   margin: auto 0 0;

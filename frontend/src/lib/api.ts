@@ -1,0 +1,131 @@
+/**
+ * 服务端 REST API 封装（Fastify，默认 http://127.0.0.1:3000，经 Vite 代理的 /api 访问）。
+ * 字段与 server/prisma/schema.prisma、server/src/routes/*.ts 保持一致。
+ * 不引入额外依赖；错误统一抛 ApiError，页面据此区分“未连通 / 401 / 409 / 500”等状态。
+ */
+
+export interface VarietyRecord {
+  id: number;
+  name: string;
+  grainsPerSpike: number;
+  thousandGrainWeightG: number;
+  grainsTolerance: number;
+  tgwTolerance: number;
+  approvalNo: string | null;
+  spikesPerMuWan: number | null;
+  theoreticalYieldKgPerMu: number | null;
+  source: string | null;
+  sourceUrl: string | null;
+  note: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PlotRecord {
+  id: number;
+  code: string;
+  name: string;
+  areaMu: number;
+  location: string | null;
+  sowingDate: string | null;
+  varietyId: number | null;
+  ownerId: number | null;
+  createdAt: string;
+  updatedAt: string;
+  variety: VarietyRecord | null;
+}
+
+export interface PlotPayload {
+  code: string;
+  name: string;
+  areaMu: number;
+  location?: string;
+  varietyId?: number;
+  sowingDate?: string;
+}
+
+export class ApiError extends Error {
+  /** HTTP 状态码；0 表示网络层未连上服务端 */
+  status: number;
+  issues?: unknown;
+
+  constructor(message: string, status: number, issues?: unknown) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.issues = issues;
+  }
+}
+
+const API_BASE = '/api';
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      headers: {
+        Accept: 'application/json',
+        ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(init?.headers ?? {}),
+      },
+    });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new ApiError(`无法连接服务端（/api）：${detail}`, 0);
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  const text = await response.text();
+  let payload: unknown = null;
+  if (text) {
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      payload = text;
+    }
+  }
+
+  if (!response.ok) {
+    let message = `请求失败（HTTP ${response.status}）`;
+    let issues: unknown;
+    if (payload && typeof payload === 'object') {
+      const body = payload as { error?: unknown; message?: unknown; issues?: unknown };
+      if (typeof body.error === 'string' && body.error.trim()) message = body.error;
+      else if (typeof body.message === 'string' && body.message.trim()) message = body.message;
+      issues = body.issues;
+    } else if (typeof payload === 'string' && payload.trim()) {
+      message = payload.trim().slice(0, 200);
+    }
+    throw new ApiError(message, response.status, issues);
+  }
+
+  return payload as T;
+}
+
+export function fetchVarieties(): Promise<VarietyRecord[]> {
+  return request<VarietyRecord[]>('/varieties');
+}
+
+export function fetchPlots(): Promise<PlotRecord[]> {
+  return request<PlotRecord[]>('/plots');
+}
+
+export function fetchPlot(id: number): Promise<PlotRecord> {
+  return request<PlotRecord>(`/plots/${id}`);
+}
+
+export function createPlot(payload: PlotPayload): Promise<PlotRecord> {
+  return request<PlotRecord>('/plots', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function updatePlot(id: number, payload: Partial<PlotPayload>): Promise<PlotRecord> {
+  return request<PlotRecord>(`/plots/${id}`, { method: 'PATCH', body: JSON.stringify(payload) });
+}
+
+export function deletePlot(id: number): Promise<void> {
+  return request<void>(`/plots/${id}`, { method: 'DELETE' });
+}
