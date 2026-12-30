@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 
 import { Badge, Card, PageHeader } from '../components/ui';
 import { ApiError, fetchPlotTrend, fetchPlots } from '../lib/api';
 import type { PlotRecord, PlotTrendResponse, TrendPoint } from '../lib/api';
+import { buildTrendCsv, buildTrendSvg, downloadTextFile, trendExportFilename } from '../lib/trendExport';
 
 type PlotsState =
   | { status: 'loading' }
@@ -42,7 +44,7 @@ function unitOf(point: TrendPoint): string {
  * 原生 SVG 趋势图：横轴为同一地块各期记录（按拍摄时间升序），纵轴为每平方米密度。
  * 基本苗（株/m²）与麦穗（穗/m²）口径不同，仅按记录顺序展示各期量级，不解释为同一指标的生长曲线。
  */
-function TrendChart({ points }: { points: TrendPoint[] }) {
+function TrendChart({ points, svgRef }: { points: TrendPoint[]; svgRef: RefObject<SVGSVGElement> }) {
   const W = 680;
   const H = 280;
   const padL = 58;
@@ -80,6 +82,7 @@ function TrendChart({ points }: { points: TrendPoint[] }) {
   return (
     <div className="trend-chart-wrap">
       <svg
+        ref={svgRef}
         className="trend-chart"
         viewBox={`0 0 ${W} ${H}`}
         role="img"
@@ -200,6 +203,8 @@ export default function TrendPage() {
   const [plotId, setPlotId] = useState('');
   const [trendState, setTrendState] = useState<TrendState>({ status: 'idle' });
   const [trendReload, setTrendReload] = useState(0);
+  const [exportNotice, setExportNotice] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
+  const chartRef = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -232,6 +237,7 @@ export default function TrendPage() {
     }
     let cancelled = false;
     setTrendState({ status: 'loading' });
+    setExportNotice(null);
     fetchPlotTrend(Number(plotId))
       .then((data) => {
         if (!cancelled) setTrendState({ status: 'ready', data });
@@ -264,15 +270,84 @@ export default function TrendPage() {
     return <Badge tone="pending">等待选择地块</Badge>;
   })();
 
-  const exportButton = (
-    <button
-      className="button button-small button-ghost"
-      type="button"
-      disabled
-      title="导出能力未实现：服务端暂无对比图 / 报告导出接口，暂不开放"
-    >
-      导出对比图（未实现）
-    </button>
+  const exportData = trendState.status === 'ready' ? trendState.data : null;
+  const exportPoints = exportData?.points ?? [];
+  const canExportCsv = exportData !== null && exportPoints.length > 0;
+  const canExportSvg = canExportCsv && exportPoints.some((p) => p.perM2 != null);
+
+  const csvDisabledReason = !exportData
+    ? '请先选择地块并等待多期记录加载完成'
+    : exportPoints.length === 0
+      ? '该地块暂无记录，无法导出'
+      : '导出各期记录明细 CSV（UTF-8 带 BOM，可直接用 Excel 打开）';
+  const svgDisabledReason = !canExportCsv
+    ? csvDisabledReason
+    : !canExportSvg
+      ? '各期记录缺少面积标定或计数，无法绘制趋势图'
+      : '导出当前趋势图为独立 SVG 文件（含图例、地块信息、导出时间与口径说明）';
+
+  const handleExportCsv = () => {
+    if (!exportData) return;
+    try {
+      const now = new Date();
+      const filename = trendExportFilename(exportData, 'csv', now);
+      downloadTextFile(filename, buildTrendCsv(exportData), 'text/csv;charset=utf-8');
+      setExportNotice({
+        tone: 'ok',
+        text: `已导出 ${filename}：共 ${exportData.points.length} 期记录，UTF-8 带 BOM，可直接用 Excel 打开。`,
+      });
+    } catch (error: unknown) {
+      setExportNotice({
+        tone: 'error',
+        text: `导出 CSV 失败：${error instanceof Error ? error.message : '未知错误'}`,
+      });
+    }
+  };
+
+  const handleExportSvg = () => {
+    if (!exportData) return;
+    const svgEl = chartRef.current;
+    if (!svgEl) {
+      setExportNotice({ tone: 'error', text: '趋势图尚未渲染完成，无法导出 SVG，请稍后重试。' });
+      return;
+    }
+    try {
+      const now = new Date();
+      const filename = trendExportFilename(exportData, 'svg', now);
+      downloadTextFile(filename, buildTrendSvg(svgEl, exportData, now), 'image/svg+xml;charset=utf-8');
+      setExportNotice({
+        tone: 'ok',
+        text: `已导出 ${filename}：独立 SVG 文件，内嵌样式、图例、地块信息与口径说明，可用浏览器或矢量软件打开。`,
+      });
+    } catch (error: unknown) {
+      setExportNotice({
+        tone: 'error',
+        text: `导出 SVG 失败：${error instanceof Error ? error.message : '未知错误'}`,
+      });
+    }
+  };
+
+  const exportActions = (
+    <div className="trend-export-actions">
+      <button
+        className="button button-small"
+        type="button"
+        disabled={!canExportSvg}
+        title={svgDisabledReason}
+        onClick={handleExportSvg}
+      >
+        导出 SVG
+      </button>
+      <button
+        className="button button-small button-ghost"
+        type="button"
+        disabled={!canExportCsv}
+        title={csvDisabledReason}
+        onClick={handleExportCsv}
+      >
+        导出 CSV
+      </button>
+    </div>
   );
 
   return (
@@ -282,7 +357,7 @@ export default function TrendPage() {
         title="多期长势对比"
         lead="按地块聚合冬前基本苗与灌浆期麦穗等各期记录，用原生 SVG 趋势图与分期卡片展示每平方米密度变化。数据来自服务端 GET /api/plots/:id/trend，无记录时显示空态，不生成示例趋势。"
         badge={headerBadge}
-        actions={exportButton}
+        actions={exportActions}
       />
 
       <Card
@@ -376,7 +451,7 @@ export default function TrendPage() {
 
             {trendState.status === 'ready' && points.length > 0 ? (
               <>
-                <TrendChart points={points} />
+                <TrendChart points={points} svgRef={chartRef} />
                 {points.length === 1 ? (
                   <p className="block-hint">该地块目前仅 1 条记录，无法判断期际变化趋势，仅展示单期数值。</p>
                 ) : null}
@@ -388,6 +463,14 @@ export default function TrendPage() {
                 {hasBothNodes ? (
                   <p className="muted trend-note">
                     冬前基本苗（株/m²）与灌浆期麦穗（穗/m²）是不同生育期的不同指标，图中连线仅表示同一地块的记录顺序与各期量级，不能直接当作同一指标的生长曲线。
+                  </p>
+                ) : null}
+                {exportNotice ? (
+                  <p
+                    className={`trend-export-notice${exportNotice.tone === 'error' ? ' is-error' : ''}`}
+                    role="status"
+                  >
+                    {exportNotice.text}
                   </p>
                 ) : null}
               </>
@@ -415,7 +498,7 @@ export default function TrendPage() {
           密度 = 修正后计数 ÷ 画面覆盖面积 S（基本苗优先取基本苗记录值）。
         </p>
         <p className="muted">
-          <strong>导出按钮当前禁用：</strong>服务端尚未实现对比图 / 报告导出接口与 PDF 模板，未提供假导出；待导出接口到位后再开放。
+          <strong>导出已开放（纯前端本地生成，不修改数据库）：</strong>“导出 SVG”把当前趋势图另存为可独立打开的矢量文件（内嵌样式、图例、地块信息、导出时间与口径说明）；“导出 CSV”按一期一行导出记录明细（UTF-8 带 BOM，Excel 可直接打开）。暂无服务端导出接口与 PDF 对比报告；检测记录、估产结果导出将在后续提交中补充。
         </p>
       </Card>
     </section>

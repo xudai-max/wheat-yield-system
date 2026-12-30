@@ -1568,6 +1568,23 @@ h3 {
 }
 
 /* ---------- 多期长势对比页 ---------- */
+.trend-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.trend-export-notice {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--brand-ink);
+}
+
+.trend-export-notice.is-error {
+  color: var(--danger);
+}
+
 .trend-controls {
   display: flex;
   flex-wrap: wrap;
