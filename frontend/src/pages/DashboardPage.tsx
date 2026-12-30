@@ -41,17 +41,17 @@ const STATUS_ROWS: StatusRow[] = [
   },
   {
     module: 'server/ 服务端',
-    state: '待联调',
-    tone: 'partial',
+    state: '已联调',
+    tone: 'done',
     detail:
-      'Fastify + Prisma + MySQL 已实现 /api/health、GET/POST /api/varieties、/api/plots 增删改查与 POST /api/detections（源码与构建通过）；本机缺 server/.env（DATABASE_URL），MySQL 尚未迁移建表与写入种子数据，/api/varieties 当前返回 500，检测记录落库待数据库配置后联调。',
+      'Fastify + Prisma + MySQL：/api/health、GET/POST /api/varieties、/api/plots 增删改查、POST /api/detections、GET /api/plots/:id/trend 已在本地 MySQL 8 完成迁移（server/prisma/migrations/）与 seed（13 个品种），并经 curl 与浏览器全链路实测通过；server/.env 不入库，按 README 配置 DATABASE_URL 即可复现。',
   },
   {
     module: 'frontend/ 前端',
-    state: '部分可用',
+    state: '主体可用',
     tone: 'partial',
     detail:
-      '9 个路由已统一外壳与设计变量；产量估算（/yield）真实可用；采集与标定（/capture）、麦穗检测计数（/detection）已接入视觉服务；地块建档已接 /api/varieties 与 /api/plots，检测记录保存已接 /api/detections，多期长势对比已接 /api/plots/:id/trend 与原生 SVG 趋势图，均因缺 DATABASE_URL 待联调；基本苗、登录、倒伏仍为占位。',
+      '9 个路由已统一外壳与设计变量；产量估算（/yield）、地块建档（/plots 增删改查）、采集与标定（/capture）、麦穗检测计数（/detection 含检测记录保存）、多期长势对比（/trend 原生 SVG 趋势图）均已真实可用并完成本地数据库联调；基本苗、登录为阶段五占位，倒伏为扩展模块仅原型。',
   },
   {
     module: 'M5 基本苗计数',
@@ -61,10 +61,10 @@ const STATUS_ROWS: StatusRow[] = [
   },
   {
     module: 'M6 多期长势对比',
-    state: '待联调',
-    tone: 'partial',
+    state: '已联调',
+    tone: 'done',
     detail:
-      '服务端 GET /api/plots/:id/trend 与前端原生 SVG 趋势图、各期记录卡片已实现；因缺 DATABASE_URL 尚未联调（不可用时页面显示失败态，不编造趋势）；导出按钮禁用，暂无导出接口。',
+      '服务端 GET /api/plots/:id/trend 与前端原生 SVG 趋势图、各期记录卡片已实现并完成本地数据库联调（按拍摄时间聚合各期记录，单期给出提示、失败时显示失败态，不编造趋势）；导出按钮禁用，暂无导出接口。',
   },
   {
     module: 'M7 倒伏评估（扩展）',

@@ -53,7 +53,7 @@ export default function AppLayout() {
             <span className="breadcrumb" aria-label="面包屑">
               {breadcrumb}
             </span>
-            <Badge tone="partial">{current ? `v0.1.0 · ${current.item.stateLabel}` : 'v0.1.0'}</Badge>
+            <Badge tone={current ? current.item.state : 'partial'}>{current ? `v0.1.0 · ${current.item.stateLabel}` : 'v0.1.0'}</Badge>
           </div>
         </header>
         <main className="content">

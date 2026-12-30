@@ -106,12 +106,12 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: '业务模块',
     items: [
-      { to: '/plots', label: '地块建档', icon: icons.plots, state: 'partial', stateLabel: '待联调' },
+      { to: '/plots', label: '地块建档', icon: icons.plots, state: 'done', stateLabel: '可用' },
       { to: '/capture', label: '采集与标定', icon: icons.capture, state: 'done', stateLabel: '已接入' },
       { to: '/detection', label: '麦穗检测计数', icon: icons.detection, state: 'done', stateLabel: '已接入' },
       { to: '/yield', label: '产量估算', icon: icons.yield, state: 'done', stateLabel: '可用' },
       { to: '/seedling', label: '基本苗计数', icon: icons.seedling, state: 'pending', stateLabel: '阶段五' },
-      { to: '/trend', label: '多期长势对比', icon: icons.trend, state: 'partial', stateLabel: '待联调' },
+      { to: '/trend', label: '多期长势对比', icon: icons.trend, state: 'done', stateLabel: '可用' },
       { to: '/lodging', label: '倒伏评估 · 扩展', icon: icons.lodging, state: 'extension', stateLabel: '仅原型' },
     ],
   },
