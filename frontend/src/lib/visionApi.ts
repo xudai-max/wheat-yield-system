@@ -1,0 +1,156 @@
+/**
+ * 视觉服务（FastAPI，vision/wheat_vision/service.py）客户端。
+ * 默认走同源 /vision 前缀（由 Vite dev/preview 代理到 http://127.0.0.1:8000）；
+ * 如需直连可在 .env 设置 VITE_VISION_API_BASE=http://127.0.0.1:8000（服务已开启本地 CORS）。
+ */
+
+export type VisionPoint = [number, number];
+
+export interface CalibrationRequest {
+  image_width: number;
+  image_height: number;
+  calibration_corners: VisionPoint[];
+  plane_width_m?: number;
+  plane_height_m?: number;
+}
+
+export interface CalibrationResponse {
+  coverage_area_m2: number;
+  homography: number[][];
+}
+
+export class VisionApiError extends Error {
+  /** HTTP 状态码；0 表示网络层未连上视觉服务 */
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'VisionApiError';
+    this.status = status;
+  }
+}
+
+const VISION_BASE = (import.meta.env.VITE_VISION_API_BASE ?? '/vision').replace(/\/+$/, '');
+
+function extractDetail(payload: unknown): string | null {
+  if (!payload || typeof payload !== 'object') return null;
+  const body = payload as { detail?: unknown; error?: unknown };
+  if (typeof body.detail === 'string' && body.detail.trim()) return body.detail;
+  if (Array.isArray(body.detail)) {
+    const parts = body.detail
+      .map((item) => {
+        if (item && typeof item === 'object' && 'msg' in item) {
+          return String((item as { msg: unknown }).msg);
+        }
+        return typeof item === 'string' ? item : '';
+      })
+      .filter(Boolean);
+    if (parts.length > 0) return parts.join('；');
+  }
+  if (typeof body.error === 'string' && body.error.trim()) return body.error;
+  return null;
+}
+
+async function visionRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${VISION_BASE}${path}`, {
+      ...init,
+      headers: {
+        Accept: 'application/json',
+        ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(init?.headers ?? {}),
+      },
+    });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new VisionApiError(
+      `无法连接视觉服务（${VISION_BASE}${path}）：${detail}。请在 vision/ 目录启动 uvicorn wheat_vision.service:app --host 127.0.0.1 --port 8000`,
+      0,
+    );
+  }
+
+  const text = await response.text();
+  let payload: unknown = null;
+  if (text) {
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      payload = text;
+    }
+  }
+
+  if (!response.ok) {
+    const detail = extractDetail(payload) ?? (typeof payload === 'string' && payload.trim() ? payload.trim().slice(0, 200) : null);
+    throw new VisionApiError(detail ?? `视觉服务请求失败（HTTP ${response.status}）`, response.status);
+  }
+
+  return payload as T;
+}
+
+export function checkVisionHealth(signal?: AbortSignal): Promise<{ status: string; service: string }> {
+  return visionRequest<{ status: string; service: string }>('/health', { signal });
+}
+
+export function calibrateCoverage(req: CalibrationRequest, signal?: AbortSignal): Promise<CalibrationResponse> {
+  return visionRequest<CalibrationResponse>('/api/v1/calibrate', {
+    method: 'POST',
+    body: JSON.stringify(req),
+    signal,
+  });
+}
+
+/** 浏览器会话级暂存：把标定结果交给检测页换算每平方米穗数（不落库、不持久化）。 */
+export interface SavedCalibration {
+  imageName: string;
+  imageWidth: number;
+  imageHeight: number;
+  coverageAreaM2: number;
+  corners: VisionPoint[];
+  savedAt: string;
+}
+
+const CALIBRATION_KEY = 'wheat-yield:calibration:v1';
+
+export function saveCalibrationSession(value: SavedCalibration): void {
+  try {
+    window.sessionStorage.setItem(CALIBRATION_KEY, JSON.stringify(value));
+  } catch {
+    // 隐私模式或配额不足时忽略：检测页会提示未找到标定结果
+  }
+}
+
+export function loadCalibrationSession(): SavedCalibration | null {
+  try {
+    const raw = window.sessionStorage.getItem(CALIBRATION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SavedCalibration>;
+    if (
+      typeof parsed.coverageAreaM2 !== 'number' ||
+      !Number.isFinite(parsed.coverageAreaM2) ||
+      parsed.coverageAreaM2 <= 0 ||
+      typeof parsed.imageWidth !== 'number' ||
+      typeof parsed.imageHeight !== 'number'
+    ) {
+      return null;
+    }
+    return {
+      imageName: typeof parsed.imageName === 'string' ? parsed.imageName : '未命名图片',
+      imageWidth: parsed.imageWidth,
+      imageHeight: parsed.imageHeight,
+      coverageAreaM2: parsed.coverageAreaM2,
+      corners: Array.isArray(parsed.corners) ? (parsed.corners as VisionPoint[]) : [],
+      savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : '',
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function clearCalibrationSession(): void {
+  try {
+    window.sessionStorage.removeItem(CALIBRATION_KEY);
+  } catch {
+    // ignore
+  }
+}

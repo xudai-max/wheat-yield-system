@@ -107,7 +107,7 @@ export const NAV_GROUPS: NavGroup[] = [
     title: '业务模块',
     items: [
       { to: '/plots', label: '地块建档', icon: icons.plots, state: 'partial', stateLabel: '待联调' },
-      { to: '/capture', label: '采集与标定', icon: icons.capture, state: 'pending', stateLabel: '待接入' },
+      { to: '/capture', label: '采集与标定', icon: icons.capture, state: 'done', stateLabel: '已接入' },
       { to: '/detection', label: '麦穗检测计数', icon: icons.detection, state: 'pending', stateLabel: '待接入' },
       { to: '/yield', label: '产量估算', icon: icons.yield, state: 'done', stateLabel: '可用' },
       { to: '/seedling', label: '基本苗计数', icon: icons.seedling, state: 'pending', stateLabel: '阶段五' },

@@ -5,6 +5,15 @@ import { defineConfig } from 'vite';
 // 开发服务器需要读取仓库根目录下的共享数据（server/prisma/seed/varieties.json）
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 
+// 视觉服务的代理规则：前端统一请求同源 /vision/*，由 Vite 转发到 FastAPI（默认 8000 端口）
+const visionProxy = {
+  '/vision': {
+    target: 'http://127.0.0.1:8000',
+    changeOrigin: true,
+    rewrite: (path: string) => path.replace(/^\/vision/, ''),
+  },
+};
+
 export default defineConfig({
   plugins: [react()],
   server: {
@@ -18,6 +27,17 @@ export default defineConfig({
         target: 'http://127.0.0.1:3000',
         changeOrigin: true,
       },
+      ...visionProxy,
+    },
+  },
+  preview: {
+    port: 4173,
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:3000',
+        changeOrigin: true,
+      },
+      ...visionProxy,
     },
   },
 });

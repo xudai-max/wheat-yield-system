@@ -4,16 +4,19 @@
 
     uvicorn wheat_vision.service:app --host 127.0.0.1 --port 8000
 
-当前提供纯换算接口（不依赖模型权重）：
+接口：
 - ``GET  /health``
 - ``POST /api/v1/calibrate``：标定物四角像素坐标 → 画面覆盖面积
 - ``POST /api/v1/yield/estimate``：穗数 + 校正面积 + 品种参数 → 亩穗数与理论亩产
 
-YOLOv8 推理接口（上传图像 → 检测框）在阶段二模型就绪后接入 ``/api/v1/detect``。
+前端经 Vite 代理 ``/vision`` 访问（见 frontend/vite.config.ts）；若直接用
+``VITE_VISION_API_BASE=http://127.0.0.1:8000`` 跨域访问，本服务已开启本地开发用 CORS。
+标定角点由浏览器端在图片上点选/拖动得到（像素坐标），因此 ``/calibrate`` 只接收 JSON 角点、不需要上传原图。
 """
 from __future__ import annotations
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -21,6 +24,15 @@ from .calibration import A4_HEIGHT_M, A4_WIDTH_M, CalibrationError, solve_calibr
 from .yield_estimate import VarietyParams, estimate_yield
 
 app = FastAPI(title="Wheat Vision Service", version="0.1.0")
+
+# 本地开发用：允许前端开发服务器（Vite 5173 / 预览 4173）跨域调用视觉服务。
+# 如部署到公网，应改为具体来源白名单。
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.exception_handler(CalibrationError)

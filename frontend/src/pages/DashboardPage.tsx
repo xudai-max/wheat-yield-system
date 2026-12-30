@@ -37,7 +37,7 @@ const STATUS_ROWS: StatusRow[] = [
     state: '部分可用',
     tone: 'partial',
     detail:
-      '/health、POST /api/v1/calibrate、POST /api/v1/yield/estimate 已实现；/detect 尚未接入 E1 权重。',
+      '/health、POST /api/v1/calibrate、POST /api/v1/yield/estimate 已实现并开启本地 CORS；/detect 尚未接入 E1 权重。',
   },
   {
     module: 'server/ 服务端',
@@ -51,7 +51,7 @@ const STATUS_ROWS: StatusRow[] = [
     state: '部分可用',
     tone: 'partial',
     detail:
-      '9 个路由已统一外壳与设计变量；产量估算（/yield）真实可用；地块建档已接 /api/varieties 与 /api/plots 接口，因缺 DATABASE_URL 待联调；采集与标定、检测、趋势仍为占位页。',
+      '9 个路由已统一外壳与设计变量；产量估算（/yield）真实可用；采集与标定（/capture）已接入视觉服务 /api/v1/calibrate；地块建档已接 /api/varieties 与 /api/plots 接口，因缺 DATABASE_URL 待联调；检测、趋势仍为占位页。',
   },
   {
     module: 'M5 基本苗计数',
