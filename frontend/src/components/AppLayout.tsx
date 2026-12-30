@@ -1,38 +1,12 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 
-interface NavItem {
-  to: string;
-  label: string;
-  end?: boolean;
-}
-
-interface NavGroup {
-  title: string;
-  items: NavItem[];
-}
-
-const NAV_GROUPS: NavGroup[] = [
-  { title: '总览', items: [{ to: '/', label: '系统首页', end: true }] },
-  {
-    title: '业务模块',
-    items: [
-      { to: '/plots', label: '地块建档' },
-      { to: '/capture', label: '采集与标定' },
-      { to: '/detection', label: '麦穗检测计数' },
-      { to: '/yield', label: '产量估算' },
-      { to: '/seedling', label: '基本苗计数' },
-      { to: '/trend', label: '多期长势对比' },
-      { to: '/lodging', label: '倒伏评估 · 扩展' },
-    ],
-  },
-  { title: '账号', items: [{ to: '/login', label: '登录 / 注册' }] },
-];
-
-const ALL_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
+import { NAV_GROUPS, findNavLocation, getBreadcrumb } from '../lib/navigation';
+import { Badge } from './ui';
 
 export default function AppLayout() {
   const location = useLocation();
-  const current = ALL_ITEMS.find((item) => item.to === location.pathname);
+  const breadcrumb = getBreadcrumb(location.pathname);
+  const current = findNavLocation(location.pathname);
 
   return (
     <div className="app-shell">
@@ -56,7 +30,11 @@ export default function AppLayout() {
                   end={item.end}
                   className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
                 >
-                  {item.label}
+                  <span className="nav-icon" aria-hidden="true">
+                    {item.icon}
+                  </span>
+                  <span className="nav-label">{item.label}</span>
+                  <span className={`nav-tag nav-tag-${item.state}`}>{item.stateLabel}</span>
                 </NavLink>
               ))}
             </div>
@@ -71,8 +49,12 @@ export default function AppLayout() {
 
       <div className="main-area">
         <header className="topbar">
-          <span className="breadcrumb">小麦产量预估系统 / {current?.label ?? '页面'}</span>
-          <span className="badge badge-partial">骨架版本 v0.1.0</span>
+          <div className="topbar-inner">
+            <span className="breadcrumb" aria-label="面包屑">
+              {breadcrumb}
+            </span>
+            <Badge tone="partial">{current ? `v0.1.0 · ${current.item.stateLabel}` : 'v0.1.0'}</Badge>
+          </div>
         </header>
         <main className="content">
           <Outlet />
