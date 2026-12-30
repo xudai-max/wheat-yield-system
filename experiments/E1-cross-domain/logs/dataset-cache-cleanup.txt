@@ -7,3 +7,14 @@ train label_txt_count=3655
 val label_txt_count=1476
 test label_txt_count=1381
 data_yaml_sha256=39d45827722e60d00f249bbb64fdf2350f92761069443b082cb6b7af1d0e5c59
+--- 2026-12-30: E1 resumed training + epoch-8 re-evaluation ---
+cleanup_at=2026-12-30 14:55:44 +08:00 (after detection evaluation wrote its metrics 14:55:43, before done marker 14:55:45)
+reason=Ultralytics wrote label caches again during resume-2 training (2026-12-30 09:43-09:44); cleaned by tools/run_e1_eval_ep8.cmd after all three evaluation steps finished
+removed_generated_cache path=D:\datasets\wheat\gwhd2021_yolo\labels\train.cache size_bytes=4069331 last_write=2026-12-30 09:43:13
+removed_generated_cache path=D:\datasets\wheat\gwhd2021_yolo\labels\val.cache size_bytes=1204845 last_write=2026-12-30 09:44:18
+note=at 14:41 +08:00 the labels dir held only train.cache and val.cache; test.cache was not observed during the evaluation (predict/val do not write a label cache), so the del of test.cache was a no-op
+remaining_cache_files=0
+train label_txt_count=3655
+val label_txt_count=1476
+test label_txt_count=1381
+data_yaml_sha256=39d45827722e60d00f249bbb64fdf2350f92761069443b082cb6b7af1d0e5c59

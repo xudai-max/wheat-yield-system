@@ -1,3 +1,8 @@
-best.pt path=D:\datasets\wheat\e1_experiments\E1-cross-domain\runs\yolov8n_full_e8\weights\best.pt size_bytes=31770855 sha256=d8a86f30a3306407759a2f32fff0962b16714f92feb6caa9db28159bb9af1cbc
-last.pt path=D:\datasets\wheat\e1_experiments\E1-cross-domain\runs\yolov8n_full_e8\weights\last.pt size_bytes=31770855 sha256=d8a86f30a3306407759a2f32fff0962b16714f92feb6caa9db28159bb9af1cbc
-best.pt == last.pt byte-identical at interruption; torch checkpoint epoch field=3 zero-based => completed epoch 4; training stopped during epoch 5 at 139/457 batches.
+checkpoint_info_at=2026-12-30 14:57 +08:00
+state=E1 baseline training finished 8/8 epochs at 2026-12-30 12:09:00 +08:00; Ultralytics then stripped both weights (final strip, mtime 2026-12-30 12:06:41)
+best.pt path=D:\datasets\wheat\e1_experiments\E1-cross-domain\runs\yolov8n_full_e8\weights\best.pt size_bytes=6501482 mtime=2026-12-30T12:06:41 sha256=5f46387c351c2b0b58d3aaf23f4155df54e877486f70bdb8da6372ea16684520
+last.pt path=D:\datasets\wheat\e1_experiments\E1-cross-domain\runs\yolov8n_full_e8\weights\last.pt size_bytes=6501482 mtime=2026-12-30T12:06:41 sha256=e0596b149b59810c08cccf4de3b51cc6dc848375aec9b4a439e4e795a8ec3b0f
+torch_load_check=read-only torch.load(map_location=cpu, weights_only=False), same result for best.pt and last.pt: epoch=-1, best_fitness=None, optimizer=None, ema=None, date=2026-12-30T12:06:40.693520+08:00, version=8.4.265, train_args.epochs=8, train_args.resume=<...>\weights\last.pt
+strip_note=strip_optimizer sets epoch=-1 and best_fitness=None and drops optimizer/ema, so the epoch stored in best.pt can no longer be read from the checkpoint; it is derived from results.csv: fitness = mAP@0.5:0.95, maximum at epoch 8 (0.47914) -> best.pt is the epoch-8 weights
+eval_used=metrics.json and detection-test-metrics.json both record model best.pt sha256=5f46387c351c2b0b58d3aaf23f4155df54e877486f70bdb8da6372ea16684520 size_bytes=6501482
+superseded_2026-12-29_22_37=at the 4/8 interruption both files were 31770855 bytes, sha256 d8a86f30a3306407759a2f32fff0962b16714f92feb6caa9db28159bb9af1cbc, epoch=3 (zero-based, i.e. 4 epochs complete), best_fitness=0.45653; that snapshot is obsolete

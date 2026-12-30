@@ -1,0 +1,14 @@
+{
+  "finished_at": "2026-12-30T12:09:00+08:00",
+  "elapsed_seconds": 6477.793,
+  "resume_from_epoch_zero_based": 3,
+  "last_epoch_zero_based": 7,
+  "results_rows": 8,
+  "trainer_metrics": {
+    "metrics/precision(B)": 0.901939399632082,
+    "metrics/recall(B)": 0.8166956051142129,
+    "metrics/mAP50(B)": 0.8897028268067348,
+    "metrics/mAP50-95(B)": 0.4792122342463814
+  },
+  "save_dir": "D:\\datasets\\wheat\\e1_experiments\\E1-cross-domain\\runs\\yolov8n_full_e8"
+}

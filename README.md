@@ -52,7 +52,7 @@ wheat-yield-system/
 | Python 视觉服务 | `vision/wheat_vision/service.py` | 骨架 | `/health`、`/api/v1/calibrate`、`/api/v1/yield/estimate`；`/detect` 待模型就绪后接入 |
 | 服务端（M1 接口） | `server/` | 骨架 | Fastify + Prisma；健康检查、品种参数与地块接口；数据模型覆盖 M1～M7 |
 | 前端页面 | `frontend/` | 骨架 | 布局 + 9 个路由；**产量估算计算器已可用**（13 个河南主栽品种下拉、审定参数/来源展示，默认示例为中位田块 40 万穗 × 33 粒 × 44 g），其余模块为占位页 |
-| YOLOv8 检测模型（M3 / M5 / M7） | `vision/wheat_vision/detector.py` | 待训练 | GWHD 2021 已转为单类 YOLO：实测 6512 图 / 275,371 框，全部 1024×1024；`yolov8n` 基线待跑，权重不入库 |
+| YOLOv8 检测模型（M3 / M5 / M7） | `vision/wheat_vision/detector.py` | E1 基线已训练（未接入服务） | GWHD 2021 单类 YOLO：实测 6512 图 / 275,371 框，全部 1024×1024；yolov8n / 640 / CPU 跨域基线 E1 已完成 8/8 轮（2026-12-30，`best.pt` 为第 8 轮，训练内 val mAP@0.5 0.88975、mAP@0.5:0.95 0.47914）；跨域 test 与计数误差见 [`experiments/E1-cross-domain/README.md`](experiments/E1-cross-domain/README.md)。权重不入库，`/detect` 尚未接入该权重 |
 | 登录注册与角色（基础支撑） | `server/` + `frontend/` | 未开始 | 阶段五接入 |
 
 ## 技术栈
@@ -135,10 +135,10 @@ python scripts/gwhd_to_yolo.py \
 ## 进度路线图
 
 - [x] 阶段 0：工程骨架、文档、视觉换算核心库与 35 项单元测试
-- [ ] 阶段 1（第 1～2 周）：冬前苗情图像采集、GWHD 2021 下载与格式转换、训练环境搭建
-- [ ] 阶段 2（第 3～5 周）：麦穗检测基线训练（yolov8n / 640 / CPU）、E1 跨域泛化实验
+- [ ] 阶段 1（第 1～2 周）：冬前苗情图像采集、GWHD 2021 下载与格式转换、训练环境搭建 —— GWHD 2021 转换与训练环境已完成（2026-12-29）；冬前苗情自采图像未开始
+- [x] 阶段 2（第 3～5 周）：麦穗检测基线训练（yolov8n / 640 / CPU）、E1 跨域泛化实验 —— 2026-12-30 完成 8/8 轮（受本机 CPU 算力限制，未加练到 50 轮），见 `experiments/E1-cross-domain/README.md`
 - [ ] 阶段 3（第 6～8 周）：本地微调（E2）、标定与面积换算接入、基本苗计数
-- [ ] 阶段 4（第 9～11 周）：产量估算模块接入、E3 消融、E4 敏感性分析
+- [ ] 阶段 4（第 9～11 周）：产量估算模块接入、E3 消融、E4 敏感性分析 —— E4 已完成（2026-12-30，见 `experiments/E4-sensitivity/README.md`），其余未开始
 - [ ] 阶段 5（第 12～14 周）：前端页面完善、地块建档、多期对比、报表导出、登录鉴权
 - [ ] 阶段 6（第 15～16 周）：倒伏模块原型（E5）、实验补齐
 - [ ] 阶段 7（第 17～18 周）：论文撰写、演示视频、答辩材料

@@ -1,0 +1,15 @@
+E1 resume attempt 1 (background task) interruption record
+written_at: 2026-12-30 10:19 +08:00
+attempt: resume-1
+launched: wrapper started 2026-12-30 09:40:11 +08:00; python RESUME_REQUEST started_at 2026-12-30T09:40:36+08:00
+launcher: agent background PowerShell task fd0e4d01-9426-4798-8833-7f538645051d -> scripts/run_with_deadline.py --seconds 12600 -> scripts/resume_yolo.py
+checkpoint at start: last.pt sha256 d8a86f30a3306407759a2f32fff0962b16714f92feb6caa9db28159bb9af1cbc (epoch zero-based 3 = 4 epochs complete), best_fitness 0.45653
+progress reached: epoch 5/8 training finished 457/457 batches, then validation in progress; last console log write 2026-12-30 10:11:53 +08:00 at validation 19% (18/93 batches, 3.4 s/it)
+observed_at: 2026-12-30 10:17:39 +08:00
+observed_state: no python process with resume_yolo.py / run_with_deadline.py; agent task status reported by runtime = stopped, exit code -1 (not a natural exit)
+results.csv: still 4 data rows (last epoch 4, time 5742.6 s); no epoch 5 row
+weights: last.pt / best.pt last write 2026-12-29 20:44:40 +08:00, size 31770855, sha256 d8a86f30a3306407759a2f32fff0962b16714f92feb6caa9db28159bb9af1cbc (unchanged epoch 4 checkpoint; epoch 5 weights were not saved)
+run-finish.json: missing; train-resume-wrapper-summary.json: missing (wrapper killed with the task)
+verdict: epoch 5 training ran about 27-30 min but the process was stopped during its validation before results.csv / checkpoint save; partial epoch 5 is NOT counted. Checkpoint remains epoch 4. No automatic restart was performed by the wrapper.
+suspected_cause: the agent runtime stopped the background task (status stopped, exit code -1) around the end of the turn; same class of environment-side kill as the 2026-12-29 20:56 interruption. Not a model error.
+next: resume-2 must be detached from the agent task tree (visible console window launched via explorer.exe, tools/run_e1_resume.cmd) and writes logs/train-resume2-console.log via in-process tee.

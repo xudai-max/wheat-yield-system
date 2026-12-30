@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T22:35:27+08:00",
+  "generated_at": "2026-12-30T14:55:43+08:00",
   "script_sha256": "2a19af58c34c38650e50bfb4a6aa2397dbd5c556e43c6dd4a7e2a8591c54cdc9",
   "protocol": {
     "note": "Secondary detection metric, separate from the fixed count operating point (conf=0.25, NMS IoU=0.6).",
@@ -14,8 +14,8 @@
   },
   "model": {
     "path": "D:\\datasets\\wheat\\e1_experiments\\E1-cross-domain\\runs\\yolov8n_full_e8\\weights\\best.pt",
-    "size_bytes": 31770855,
-    "sha256": "d8a86f30a3306407759a2f32fff0962b16714f92feb6caa9db28159bb9af1cbc"
+    "size_bytes": 6501482,
+    "sha256": "5f46387c351c2b0b58d3aaf23f4155df54e877486f70bdb8da6372ea16684520"
   },
   "versions": {
     "python": "3.14.6",
@@ -23,17 +23,17 @@
     "ultralytics": "8.4.265"
   },
   "metrics": {
-    "precision_B": 0.6595103832422727,
-    "recall_B": 0.48024052617093144,
-    "mAP50_B": 0.5195309615126826,
-    "mAP50_95_B": 0.20005598563699448
+    "precision_B": 0.7799028164505436,
+    "recall_B": 0.5825862376061272,
+    "mAP50_B": 0.6469589700014936,
+    "mAP50_95_B": 0.28899263385840024
   },
   "speed_ms_per_image": {
-    "preprocess": 3.3451673425055075,
-    "inference": 438.4114585807312,
-    "loss": 0.000520275157289937,
-    "postprocess": 18.058060753079467
+    "preprocess": 0.6466574221841012,
+    "inference": 67.02823367125859,
+    "loss": 0.00027740765939575227,
+    "postprocess": 5.052093555401597
   },
-  "wall_seconds": 723.609,
+  "wall_seconds": 159.109,
   "save_dir": "D:\\datasets\\wheat\\e1_experiments\\E1-cross-domain\\eval_detection\\det_test"
 }

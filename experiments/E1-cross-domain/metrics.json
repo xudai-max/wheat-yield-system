@@ -1,6 +1,6 @@
 {
   "schema": "e1-count-metrics-v1",
-  "generated_at": "2026-12-29T22:21:58+08:00",
+  "generated_at": "2026-12-30T14:52:17+08:00",
   "script": {
     "path": "C:\\Users\\Alan worker\\WorkBuddy\\小麦产量预估毕设\\wheat-yield-system\\experiments\\E1-cross-domain\\scripts\\evaluate_counts.py",
     "sha256": "3285e1c1701f24e37dae5b5e1dc94b986940921b10ead95a2092091775f209b4"
@@ -30,49 +30,49 @@
   },
   "model": {
     "path": "D:\\datasets\\wheat\\e1_experiments\\E1-cross-domain\\runs\\yolov8n_full_e8\\weights\\best.pt",
-    "size_bytes": 31770855,
-    "sha256": "d8a86f30a3306407759a2f32fff0962b16714f92feb6caa9db28159bb9af1cbc"
+    "size_bytes": 6501482,
+    "sha256": "5f46387c351c2b0b58d3aaf23f4155df54e877486f70bdb8da6372ea16684520"
   },
   "data_root": "D:\\datasets\\wheat\\gwhd2021_yolo",
   "splits": {
     "val": {
       "n_images": 1476,
       "gt_boxes_total": 44347,
-      "pred_boxes_total": 39025,
-      "mae_per_image": 4.638211382113822,
-      "relative_error_percent": 15.43715538014442,
-      "r2_per_image_linear_gt_on_pred": 0.7837539197525305,
-      "regression_slope_gt_on_pred": 1.22707762103719,
-      "regression_intercept": -2.3981735507969795,
-      "mean_signed_error_pred_minus_gt": -3.605691056910569,
-      "max_abs_error_per_image": 80,
-      "wall_seconds": 473.826,
-      "images_per_second": 3.115
+      "pred_boxes_total": 40998,
+      "mae_per_image": 3.8069105691056913,
+      "relative_error_percent": 12.962454243750228,
+      "r2_per_image_linear_gt_on_pred": 0.8412690755696417,
+      "regression_slope_gt_on_pred": 1.2456998248421969,
+      "regression_intercept": -4.555692018211648,
+      "mean_signed_error_pred_minus_gt": -2.2689701897018972,
+      "max_abs_error_per_image": 68,
+      "wall_seconds": 732.486,
+      "images_per_second": 2.015
     },
     "test": {
       "n_images": 1381,
       "gt_boxes_total": 67373,
-      "pred_boxes_total": 44647,
-      "mae_per_image": 18.24764663287473,
-      "relative_error_percent": 78.15030296867897,
-      "r2_per_image_linear_gt_on_pred": 0.6919675946564456,
-      "regression_slope_gt_on_pred": 1.0891748868654603,
-      "regression_intercept": 13.573214211526285,
-      "mean_signed_error_pred_minus_gt": -16.456191165821867,
-      "max_abs_error_per_image": 91,
-      "wall_seconds": 1107.654,
-      "images_per_second": 1.247
+      "pred_boxes_total": 46708,
+      "mae_per_image": 15.761766835626357,
+      "relative_error_percent": 54.5900364789902,
+      "r2_per_image_linear_gt_on_pred": 0.8153981449491741,
+      "regression_slope_gt_on_pred": 1.1911820669439641,
+      "regression_intercept": 8.497659679349255,
+      "mean_signed_error_pred_minus_gt": -14.9637943519189,
+      "max_abs_error_per_image": 86,
+      "wall_seconds": 650.505,
+      "images_per_second": 2.123
     }
   },
   "pairs_csv": {
     "path": "C:\\Users\\Alan worker\\WorkBuddy\\小麦产量预估毕设\\wheat-yield-system\\experiments\\E1-cross-domain\\per-image-counts.csv",
-    "sha256": "d18699381f0fa3441db074b3bc1a4a62b012e6f7445590345c8f55e0337ec7cd",
+    "sha256": "5ebf3297c61871cda8357094910aa24b06bfbca8d711e2091a65b8c100e16ad2",
     "rows": 2857
   },
-  "evaluation_wall_seconds": 1581.999,
-  "started_at": "2026-12-29T21:55:36+08:00",
+  "evaluation_wall_seconds": 1383.178,
+  "started_at": "2026-12-30T14:29:14+08:00",
   "training": {
-    "completed_epochs": 4,
+    "completed_epochs": 8,
     "requested_epochs": 8,
     "results_csv_columns": [
       "epoch",
@@ -91,7 +91,7 @@
       "lr/pg1",
       "lr/pg2"
     ],
-    "best_epoch_by_val_fitness": 4,
+    "best_epoch_by_val_fitness": 8,
     "fitness_selection_metric": "metrics/mAP50-95(B)",
     "history": [
       {
@@ -149,9 +149,65 @@
         "val/box_loss": 1.58284,
         "val/cls_loss": 0.86421,
         "val/dfl_loss": 1.29793
+      },
+      {
+        "epoch": 5.0,
+        "time": 1918.09,
+        "train/box_loss": 1.6072,
+        "train/cls_loss": 0.85311,
+        "train/dfl_loss": 1.22858,
+        "metrics/precision(B)": 0.88776,
+        "metrics/recall(B)": 0.77613,
+        "metrics/mAP50(B)": 0.86612,
+        "metrics/mAP50-95(B)": 0.47069,
+        "val/box_loss": 1.53584,
+        "val/cls_loss": 0.83462,
+        "val/dfl_loss": 1.26393
+      },
+      {
+        "epoch": 6.0,
+        "time": 3344.86,
+        "train/box_loss": 1.58438,
+        "train/cls_loss": 0.83222,
+        "train/dfl_loss": 1.21375,
+        "metrics/precision(B)": 0.89456,
+        "metrics/recall(B)": 0.78262,
+        "metrics/mAP50(B)": 0.87056,
+        "metrics/mAP50-95(B)": 0.47776,
+        "val/box_loss": 1.5344,
+        "val/cls_loss": 0.81928,
+        "val/dfl_loss": 1.26738
+      },
+      {
+        "epoch": 7.0,
+        "time": 4926.33,
+        "train/box_loss": 1.56359,
+        "train/cls_loss": 0.80403,
+        "train/dfl_loss": 1.20167,
+        "metrics/precision(B)": 0.89608,
+        "metrics/recall(B)": 0.80831,
+        "metrics/mAP50(B)": 0.8825,
+        "metrics/mAP50-95(B)": 0.47448,
+        "val/box_loss": 1.55437,
+        "val/cls_loss": 0.79135,
+        "val/dfl_loss": 1.27536
+      },
+      {
+        "epoch": 8.0,
+        "time": 6329.9,
+        "train/box_loss": 1.54234,
+        "train/cls_loss": 0.78216,
+        "train/dfl_loss": 1.1903,
+        "metrics/precision(B)": 0.90157,
+        "metrics/recall(B)": 0.81699,
+        "metrics/mAP50(B)": 0.88975,
+        "metrics/mAP50-95(B)": 0.47914,
+        "val/box_loss": 1.542,
+        "val/cls_loss": 0.78038,
+        "val/dfl_loss": 1.25708
       }
     ],
-    "args_yaml_sha256": "ce7598c9a507202daba42dcbbb2b585db45243d872b508c3e9250ae41d70d935",
+    "args_yaml_sha256": "9cdeed06a83759d69bfb57af338b7be0c53085f2809653b72307024e351b571b",
     "request": {
       "started_at": "2026-12-29T19:08:45+08:00",
       "python": "3.14.6",
@@ -178,6 +234,20 @@
       "deterministic": true,
       "offline_env": "true",
       "time_hours": 0.0
+    },
+    "finish": {
+      "finished_at": "2026-12-30T12:09:00+08:00",
+      "elapsed_seconds": 6477.793,
+      "resume_from_epoch_zero_based": 3,
+      "last_epoch_zero_based": 7,
+      "results_rows": 8,
+      "trainer_metrics": {
+        "metrics/precision(B)": 0.901939399632082,
+        "metrics/recall(B)": 0.8166956051142129,
+        "metrics/mAP50(B)": 0.8897028268067348,
+        "metrics/mAP50-95(B)": 0.4792122342463814
+      },
+      "save_dir": "D:\\datasets\\wheat\\e1_experiments\\E1-cross-domain\\runs\\yolov8n_full_e8"
     },
     "run_dir": "D:\\datasets\\wheat\\e1_experiments\\E1-cross-domain\\runs\\yolov8n_full_e8"
   }

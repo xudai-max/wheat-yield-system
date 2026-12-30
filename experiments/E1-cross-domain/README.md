@@ -1,6 +1,6 @@
 # E1 跨域基线：YOLOv8n · GWHD 2021 · CPU
 
-> 状态：**部分完成**。请求训练 8 轮，实际完成 4 轮；第 5 轮在 139/457 个 batch 处被运行环境中断。没有把第 5 轮计入，也没有把未完成训练写成“收敛”。以下指标来自中断时可用的最优检查点 `best.pt`（第 4 轮结束，按 val 选出）的重新评估。
+> 状态：**已完成 8/8 轮**（2026-12-30 12:09:00）。训练跨两次进程会话：首次 12-29 完成第 1–4 轮后在第 5 轮被环境中断；12-30 经两次续跑（resume-1 中途被任务回收、无效；resume-2 在独立控制台正常收尾）完成第 5–8 轮。以下指标是训练结束后用 `best.pt`（第 8 轮，按 val mAP@0.5:0.95 选出）于 2026-12-30 14:29–14:55 重新评估得到的；12-29 用第 4 轮权重做的旧评估已作废，只在 §6.1 末尾留一句对照。
 
 ## 1. 数据与划分
 
@@ -42,7 +42,7 @@
 
 - 首个冒烟启动记为训练阶段起点 18:59:12；至基线启动前，原锚定的 3 h 预算只剩 10232 s（170.53 min）。
 - 200 张训练 57.5 s，按图数线性外推全 train：`57.5 × 3655 / 200 = 1050.8 s`（约 17.5 min）。同一冒烟测到完整 val 1476 张耗时 134–177 s（最终验证 2:14，周期内首次验证 2:57）。
-- 因此选 `epochs=8`；即使按较慢验证估，每轮约 20 min，预计可在剩余预算内跑完。此次选择是预算估计，不保证收敛。运行参数见 [`logs/train-args.yaml`](logs/train-args.yaml)（SHA-256 `2fc60edae900beb59702fd685716279d8c08d80e80a9cce3d1700a75f52adbfa`）。
+- 因此选 `epochs=8`；即使按较慢验证估，每轮约 20 min，预计可在剩余预算内跑完。此次选择是预算估计，不保证收敛。
 
 基线实际命令的关键参数（完整参数以归档 YAML 为准）：
 
@@ -56,62 +56,80 @@ scripts/train_yolo.py --model D:\datasets\wheat\weights\yolov8n.pt
 
 固定：`device=cpu`、`amp=False`、`cache=False`、`exist_ok=True`、`deterministic=True`、`val=True`、`plots=True`、`save=True`、`resume=False`、`freeze=null`、`fraction=1.0`。`optimizer=auto` 在日志中解析为 `AdamW(lr=0.002, momentum=0.9)`。实际 3,011,043 个参数；从 COCO 预训练迁移 349/355 项后把 80 类头改为 1 类。未冻结主干。
 
-### 4.1 已完成轮次（只列 val，test 不参与选轮）
+参数档案分三份：
 
-| epoch | `results.csv` 累计 time（s） | 本轮增量（s） | val mAP@0.5 | val mAP@0.5:0.95 | 结果 |
-|---:|---:|---:|---:|---:|---|
-| 1 | 1176.59 | 1176.59 | 0.78317 | 0.40609 | 完成 |
-| 2 | 2608.50 | 1431.91 | 0.82759 | 0.45132 | 完成 |
-| 3 | 3791.53 | 1183.03 | 0.84329 | 0.43481 | 完成 |
-| 4 | 5742.60 | 1951.07 | 0.85569 | **0.45653** | 完成；val 最优 |
+- **首段**（12-29 首次启动）：[`logs/train-args.yaml`](logs/train-args.yaml)，`model=yolov8n.pt`、`resume=false`、`optimizer=auto`、`lr0=0.01`、`max_det=null`，LF 版 SHA-256 `2fc60edae900beb59702fd685716279d8c08d80e80a9cce3d1700a75f52adbfa`。
+- **续跑段**（12-30 resume-2 时 Ultralytics 用 checkpoint 内 `train_args` 重写的 run 目录 `args.yaml`）：[`logs/train-resume2-args.yaml`](logs/train-resume2-args.yaml)，LF 版 SHA-256 `4cbd50193cc481a4f9b6b587284c6651f45f995c3e963d702c5a4f7c756695c4`；D 盘原文件是 CRLF，原始字节 SHA-256 `9cdeed06a83759d69bfb57af338b7be0c53085f2809653b72307024e351b571b`，即 `metrics.json` 的 `training.args_yaml_sha256`。与首段的差异仅为 resume 自动写入的 `model` / `resume`=`<run>\weights\last.pt`、`optimizer=AdamW`、`lr0=0.002`、`max_det=300`、`warmup_bias_lr=0.0`。
+- 冒烟参数：[`logs/smoke-args.yaml`](logs/smoke-args.yaml)（见 §3）。
 
-以上为训练内 Ultralytics 验证指标，列于 [`logs/train-results.csv`](logs/train-results.csv)，并完整收入 [`metrics.json`](metrics.json) 的 `training.history`。Ultralytics 8.4.265 的目标检测 fitness 取 mAP@0.5:0.95，所以 `best.pt` 是第 4 轮。`best.pt` 与 `last.pt` 字节完全相同，均为 31,770,855 字节，SHA-256 `d8a86f30a3306407759a2f32fff0962b16714f92feb6caa9db28159bb9af1cbc`；`torch.load` 只读检查的 `epoch=3`（从 0 计数，即第 4 轮结束）、`best_fitness=0.45653`。证据：[`logs/checkpoint-info.txt`](logs/checkpoint-info.txt)。
+### 4.1 全部 8 轮（只列 val，test 不参与选轮）
 
-### 4.2 第 5 轮中断与预算台账
+`results.csv` 的 `time` 列是**两次进程会话各自从 0 起的累计**：第 1–4 轮属于 12-29 首段，第 5–8 轮属于 12-30 resume-2（第 5 轮的 1918.09 s 比第 4 轮的 5742.60 s 小，不是倒退）。表中「本轮增量」为同一会话内相邻两行之差，两段不能跨段相加。
 
-- 中断点：console 最后一行是 `5/8 … 139/457 … 11:28 elapsed`；日志最后写入时间 20:56:08。之后 `results.csv` 没有第 5 行，目录没有 `run-finish.json`，`train-run-summary.json` 也没有生成。139/457 只是半轮进度，**不计为完成轮次**。
-- 21:54:47 恢复检查：无 Python 进程、无后台 job；4 行结果与第 4 轮 checkpoint 可读。驱动工具报告 `subprocess-local: Windows Job runner exited with exit code 1073807364 before proving its managed range empty`。因此是执行环境中断，不是模型报错、不是到点正常收工，也不能据此断言是网络故障。证据：[`logs/interruption.txt`](logs/interruption.txt)。
-- 已用训练时间：失败冒烟 15.528 s + 成功冒烟 389.999 s + 基线 19:08:45–20:56:08 的 6443 s = **6848.527 s（114.14 min）**；从首次冒烟启动到基线最后日志是 7016 s（116.93 min，含诊断间隙）。若只计进程存活时间，原 3 h 上限剩余约 3951.5 s（65.86 min）；若按墙上时钟锚点，中断时只剩 3784 s（63.07 min），而原锚点 21:59:12 在恢复时已只剩约 4.4 min。**没有自动重启或续跑**，避免与原目录冲突以及超预算；若用户要续跑，应另给明确的新预算与授权。已做的只是对第 4 轮既有 checkpoint 的只读评估，不训练、不改权重。
+| epoch | 会话 | `results.csv` time（s，会话内累计） | 本轮增量（s） | val mAP@0.5 | val mAP@0.5:0.95 | 结果 |
+|---:|---|---:|---:|---:|---:|---|
+| 1 | 首段 12-29 | 1176.59 | 1176.59 | 0.78317 | 0.40609 | 完成 |
+| 2 | 首段 12-29 | 2608.50 | 1431.91 | 0.82759 | 0.45132 | 完成 |
+| 3 | 首段 12-29 | 3791.53 | 1183.03 | 0.84329 | 0.43481 | 完成 |
+| 4 | 首段 12-29 | 5742.60 | 1951.07 | 0.85569 | 0.45653 | 完成；首段最佳（后被第 8 轮超过） |
+| 5 | 续跑 12-30 | 1918.09 | 1918.09 | 0.86612 | 0.47069 | 完成 |
+| 6 | 续跑 12-30 | 3344.86 | 1426.77 | 0.87056 | 0.47776 | 完成 |
+| 7 | 续跑 12-30 | 4926.33 | 1581.47 | 0.88250 | 0.47448 | 完成 |
+| 8 | 续跑 12-30 | 6329.90 | 1403.57 | 0.88975 | **0.47914** | 完成；val 最优 → `best.pt` |
+
+以上为训练内 Ultralytics 验证指标，列于 [`logs/train-results.csv`](logs/train-results.csv)（LF 版 8 行数据，SHA-256 `abc520c0fa60c7c3c6cda6df728d48a39b6c490c6392cc99a44360d111323488`），并完整收入 [`metrics.json`](metrics.json) 的 `training.history`（8 行，epoch 1–8）。Ultralytics 8.4.265 的目标检测 fitness 取 mAP@0.5:0.95，最大值在第 8 轮（0.47914），所以 `best.pt` 是第 8 轮。训练收尾时 `run-finish.json` 的 `trainer_metrics` 为 P 0.9019394、R 0.8166956、mAP@0.5 0.8897028、mAP@0.5:0.95 0.4792122，与 `results.csv` 第 8 行（0.90157 / 0.81699 / 0.88975 / 0.47914）在第 4–5 位小数略有差异；训练进度统一以 `results.csv` 为准，`run-finish.json` 原文保留在 [`logs/run-finish.json`](logs/run-finish.json)（LF 版 SHA-256 `e2ee5122d56a9a1f26994bdf7b2fdf12b4c42e1370847b8fdef21fca6c92e01c`）。
+
+训练结束后 Ultralytics 执行了 final strip：`best.pt` / `last.pt` 由第 4 轮时点的 31,770,855 字节、SHA-256 `d8a86f30…af1cbc` 变为 **6,501,482 字节**、mtime 2026-12-30 12:06:41；`best.pt` SHA-256 `5f46387c351c2b0b58d3aaf23f4155df54e877486f70bdb8da6372ea16684520`，`last.pt` SHA-256 `e0596b149b59810c08cccf4de3b51cc6dc848375aec9b4a439e4e795a8ec3b0f`。`torch.load` 只读检查两份都是 `epoch=-1`、`best_fitness=None`、`optimizer=None`、`ema=None`（已 strip，轮次与最优 fitness 读不出来，只能由 `results.csv` 推得 best 为第 8 轮）。证据：[`logs/checkpoint-info.txt`](logs/checkpoint-info.txt)。
+
+### 4.2 两次中断与两次续跑
+
+- **首次中断（12-29 20:56:08）**：首段进度到第 5 轮 139/457 batch 时被运行环境中断（console 最后一行 `5/8 … 139/457 … 11:28 elapsed`；驱动报告 `subprocess-local: Windows Job runner exited with exit code 1073807364 before proving its managed range empty`）。`results.csv` 没写第 5 行，没有 `run-finish.json`；139/457 只是半轮进度，不计为完成轮次。不是模型报错、不是到点正常收工。证据：[`logs/interruption.txt`](logs/interruption.txt)、[`logs/train-console.log`](logs/train-console.log)。首段训练墙钟 19:08:45–20:56:08 约 6443 s；含失败冒烟 15.528 s + 成功冒烟 389.999 s，首段合计 6848.527 s（114.14 min）。当时 `last.pt`/`best.pt` 均为第 4 轮快照（epoch=3、best_fitness=0.45653）。
+- **resume-1（12-30 09:40:36 起，约 31 min 后被回收，无效）**：在 agent 后台任务中用 `scripts/run_with_deadline.py --seconds 12600` → `scripts/resume_yolo.py` 从 `last.pt` 续跑；完成了第 5 轮训练（457/457 batch），但在验证 19%（18/93 batch，console 最后写入 10:11:53）时被任务回收杀掉（退出码 -1）。第 5 轮没写进 `results.csv`、也没有保存权重（`last.pt` 仍是 12-29 20:44:40 的第 4 轮快照）。**这约 31 分钟是无效开销，不计入完成轮次，也不计入有效训练耗时。** 证据：[`logs/resume-precheck.txt`](logs/resume-precheck.txt)、[`logs/resume-attempt1-interruption.txt`](logs/resume-attempt1-interruption.txt)、[`logs/train-resume1-request.json`](logs/train-resume1-request.json)、[`logs/train-resume1-console.log`](logs/train-resume1-console.log)。
+- **resume-2（12-30 10:21:02–12:09:00，有效收尾）**：改为脱离 agent 任务树的独立可见控制台，由项目工作区的 `tools/run_e1_resume.cmd` 调 `scripts/resume_yolo.py --checkpoint last.pt --request-out logs\train-resume2-request.json --finish-out D:\...\runs\yolov8n_full_e8\run-finish.json --console-log logs\train-resume2-console.log --deadline-seconds 12600`。从第 4 轮（zero-based epoch 3）续跑到第 8 轮（zero-based 7），`run-finish.json`：`finished_at=2026-12-30T12:09:00+08:00`、`elapsed_seconds=6477.793`、`resume_from_epoch_zero_based=3`、`last_epoch_zero_based=7`、`results_rows=8`。证据：[`logs/train-resume2-request.json`](logs/train-resume2-request.json)、[`logs/train-resume2-console.log`](logs/train-resume2-console.log)（261,259 字节）、[`logs/run-finish.json`](logs/run-finish.json)、[`logs/train-resume2-args.yaml`](logs/train-resume2-args.yaml)、[`scripts/resume_yolo.py`](scripts/resume_yolo.py)（SHA-256 `d452fa39cdaf7dd3aa43258f9007ff20c0a12e8a95127c3b3227c1a8ec71e985`）。
+- **有效训练墙钟台账**：首段 6848.527 s（含两次冒烟）+ resume-2 6477.793 s = **13326.32 s（约 3.70 h）**；resume-1 约 31 min 无效不计；resume-1 结束到 resume-2 启动之间的 10:11:53–10:21:02 用于诊断与写启动脚本。第 5–8 轮单轮增量 1403.57–1918.09 s（约 23–32 min），均慢于首段的 18–20 min 估计（本机同时段有其它负载，评估耗时同样变慢，见 §5）。
 
 ## 5. 计数评估定义
 
-- 模型：上述第 4 轮 `best.pt`（在训练内只用 val 选出，早于任何 test 计数）。数据根 `D:\datasets\wheat\gwhd2021_yolo`。
+- 模型：第 8 轮 `best.pt`（6,501,482 字节，SHA-256 `5f46387c351c2b0b58d3aaf23f4155df54e877486f70bdb8da6372ea16684520`；训练内只用 val 选出，早于任何 test 计数）。数据根 `D:\datasets\wheat\gwhd2021_yolo`。
 - 固定工作点：`conf=0.25`、`iou=0.6`（预测 NMS IoU）、`imgsz=640`、`batch=8`、`device=cpu`、`max_det=1000`、`augment=False`、`stream=True`。GT 框数 = 对应 `.txt` 的非空行数，空标签即 0；预测框数 = 每张图 `len(result.boxes)`。逐图现数 train/val/test 的 GT 最大值为 129/179/190，因此 `max_det=1000` 高于 val/test 的 GT 上限，见 [`logs/gt-count-summary.txt`](logs/gt-count-summary.txt)。
 - 对每张图配成 `(pred, gt)`。**MAE** = `mean(|pred−gt|)`，单位穗/图；**相对误差** = `100 × mean(|pred−gt| / max(gt,1))`，先逐图算再平均；空 GT 图分母取 1。
 - **R²**：逐图 `(pred, gt)` 作带截距的一元 OLS，以 `gt` 为因变量、`pred` 为自变量，`R² = 1 − SSE/SST = Pearson r²`。不是把全 split 的 pred/gt 求和后算集合聚合 R²。斜率/截距一并保存。
-- 脚本：[`scripts/evaluate_counts.py`](scripts/evaluate_counts.py)，SHA-256 `3285e1c1701f24e37dae5b5e1dc94b986940921b10ead95a2092091775f209b4`；逐图 2857 行见 [`per-image-counts.csv`](per-image-counts.csv)，SHA-256 `d18699381f0fa3441db074b3bc1a4a62b012e6f7445590345c8f55e0337ec7cd`。证据日志 [`logs/eval-count-console.log`](logs/eval-count-console.log)、[`logs/eval-count-run-summary.json`](logs/eval-count-run-summary.json)。一次评估实际用了 1621.441 s（val 473.826 s、test 1107.654 s，受本机限速影响；不是训练耗时）。另用只读 `scripts/recheck_counts.py` 从逐图 CSV 独立重算 n、GT/pred 总数、MAE、相对误差、R²、斜率、截距，val/test 全部 PASS，见 [`logs/metrics-recheck.txt`](logs/metrics-recheck.txt)。
+- 脚本：[`scripts/evaluate_counts.py`](scripts/evaluate_counts.py)，SHA-256 `3285e1c1701f24e37dae5b5e1dc94b986940921b10ead95a2092091775f209b4`（未改）；逐图 2857 行见 [`per-image-counts.csv`](per-image-counts.csv)，LF 版 SHA-256 `5ebf3297c61871cda8357094910aa24b06bfbca8d711e2091a65b8c100e16ad2`（`metrics.json` 的 `pairs_csv.sha256` 与此一致）。证据日志 [`logs/eval-count-console-ep8.log`](logs/eval-count-console-ep8.log)、[`logs/eval-count-run-summary-ep8.json`](logs/eval-count-run-summary-ep8.json)：wrapper 14:29:01–14:52:45、`elapsed_seconds=1423.606`、exit 0、未超时；脚本内 `evaluation_wall_seconds=1383.178`（val 732.486 s、test 650.505 s；比 12-29 的 1621 s 快，不是训练耗时）。另用只读 `scripts/recheck_counts.py` 从逐图 CSV 独立重算 n、GT/pred 总数、MAE、相对误差、R²、斜率、截距，val/test 共 16 项全部 PASS、`TOTAL rows=2857`，见 [`logs/metrics-recheck.txt`](logs/metrics-recheck.txt)。
 
 ## 6. 结果
 
-### 6.1 固定工作点逐图计数（主结果）
+### 6.1 固定工作点逐图计数（主结果，第 8 轮 best.pt）
 
 | split | 图数 | GT 框 | pred 框 | MAE（穗/图） | 平均相对误差 | 逐图回归 R² | 斜率（gt~pred） | 截距 | 平均 pred−gt |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| val | 1476 | 44347 | 39025 | 4.638 | 15.437% | 0.783754 | 1.227078 | −2.398174 | −3.605691 |
-| test | 1381 | 67373 | 44647 | 18.248 | 78.150% | 0.691968 | 1.089175 | 13.573214 | −16.456191 |
+| val | 1476 | 44347 | 40998 | 3.807 | 12.962% | 0.841269 | 1.245700 | −4.555692 | −2.268970 |
+| test | 1381 | 67373 | 46708 | 15.762 | 54.590% | 0.815398 | 1.191182 | 8.497660 | −14.963794 |
 
-全精度、最大绝对误差与耗时等见 [`metrics.json`](metrics.json)（生成于 `2026-12-29T22:21:58+08:00`，脚本 SHA-256 在文件 `script.sha256`；证据归档的 LF 版本文件 SHA-256 `2f8840fc5716bfe3cd2d5fa8c6ee0d969a1b3d08897f4dccfac90c95212a2e26`）。val/test 的预测总框数分别为 39025/44647，较 GT 44347/67373 偏低；test 明显更差，只作外域报告，未据此调阈值、轮次或检查点。该数字是**穗检测计数**，不是产量，也不是实收测产。
+全精度、最大绝对误差（val 68、test 86）、每 split 耗时与速度见 [`metrics.json`](metrics.json)（生成于 `2026-12-30T14:52:17+08:00`，脚本 SHA-256 在 `script.sha256`；LF 版文件 SHA-256 `c1d141779686e41ee10b007691c8e3a65c70f70921fa666137a3829b37330c2d`，8,535 字节；其中 `training.completed_epochs=8`、`training.requested_epochs=8`、`training.best_epoch_by_val_fitness=8`、`training.history` 8 行、`model.sha256` 为上面的 `5f4638…`）。预测总框数 val 40998 / test 46708，较 GT 44347 / 67373 偏低；test 平均每图少 14.96 穗（val 少 2.27 穗）。test 明显更差，只作外域报告，未据此调阈值、轮次或检查点。该数字是**穗检测计数**，不是产量，也不是实收测产。
+
+与 12-29 第 4 轮权重旧快照的对照（旧快照已作废，只在本段与 git 历史、旧日志 `logs/eval-count-console.log` 中保留）：val MAE 4.638→3.807、相对误差 15.437%→12.962%、R² 0.7838→0.8413；test MAE 18.248→15.762、相对误差 78.150%→54.590%、R² 0.6920→0.8154。
 
 ### 6.2 检测指标（与计数工作点分开）
 
-训练内 val 的第 4 轮：mAP@0.5 = 0.85569、mAP@0.5:0.95 = 0.45653，协议为 Ultralytics 训练验证默认。这与上面 `conf=0.25, iou=0.6` 的计数工作点不是同一协议。
+训练内 val 第 8 轮（`results.csv` 第 8 行）：Precision 0.90157、Recall 0.81699、mAP@0.5 = 0.88975、mAP@0.5:0.95 = 0.47914；协议为 Ultralytics 训练验证默认。这与上面 `conf=0.25, iou=0.6` 的计数工作点不是同一协议。
 
-在第 4 轮检查点选定后，另用 Ultralytics 验证器只读评估一次 test（[`detection-test-metrics.json`](detection-test-metrics.json)，生成于 `2026-12-29T22:35:27+08:00`，SHA-256 `76a60b1a386722dd43739962a5d167437ba7ca1b0df362bda85b7e09c916bcd5`；脚本 SHA-256 `2a19af58c34c38650e50bfb4a6aa2397dbd5c556e43c6dd4a7e2a8591c54cdc9`）。该补充协议为 `conf=0.001`、NMS `iou=0.7`、`max_det=300`、`imgsz=640`、`batch=8`、`workers=0`、CPU、无 TTA；它是 mAP 的 Ultralytics 验证默认，不是用 test 调参：
+在第 8 轮检查点选定后，另用 Ultralytics 验证器只读评估一次 test（[`detection-test-metrics.json`](detection-test-metrics.json)，生成于 `2026-12-30T14:55:43+08:00`，LF 版 SHA-256 `0ce35649e731c8ab5c2f4dbe2a70d4befd3d3f740c2ed435197359bdda09aa57`；脚本 SHA-256 `2a19af58c34c38650e50bfb4a6aa2397dbd5c556e43c6dd4a7e2a8591c54cdc9`，未改）。该补充协议为 `conf=0.001`、NMS `iou=0.7`、`max_det=300`、`imgsz=640`、`batch=8`、`workers=0`、CPU、无 TTA；它是 mAP 的 Ultralytics 验证默认，不是用 test 调参：
 
 | 检测评估（与计数工作点分开） | Precision(B) | Recall(B) | mAP@0.5 | mAP@0.5:0.95 | 评估耗时 |
 |---|---:|---:|---:|---:|---:|
-| val，第 4 轮训练内（Ultralytics 默认） | 0.88236 | 0.76801 | 0.85569 | 0.45653 | 训练内，单轮含验证的增量见 4.1 |
-| test，选定 best.pt 后补评 | 0.659510 | 0.480241 | 0.519531 | 0.200056 | 脚本 723.609 s；wrapper 760.039 s |
+| val，第 8 轮训练内（Ultralytics 默认） | 0.90157 | 0.81699 | 0.88975 | 0.47914 | 训练内，单轮含验证的增量见 4.1 |
+| test，选定 best.pt 后补评 | 0.779903 | 0.582586 | 0.646959 | 0.288993 | 脚本 159.109 s；wrapper 178.509 s |
 
-test 验证器进度日志的 `Instances=67372`，与按标签非空行现数的 GT 67373 相差 1 个框；mAP 用验证器内部过滤后的统计，而上面的计数指标按题目规定逐图直接数标签行，两者不混用。证据：[`logs/eval-detection-console.log`](logs/eval-detection-console.log)、[`logs/eval-detection-run-summary.json`](logs/eval-detection-run-summary.json)、[`scripts/evaluate_detection.py`](scripts/evaluate_detection.py)。
+test 验证器进度日志的 `Instances=67372`，与按标签非空行现数的 GT 67373 相差 1 个框；mAP 用验证器内部过滤后的统计，而上面的计数指标按题目规定逐图直接数标签行，两者不混用。证据：[`logs/eval-detection-console-ep8.log`](logs/eval-detection-console-ep8.log)、[`logs/eval-detection-run-summary-ep8.json`](logs/eval-detection-run-summary-ep8.json)（14:52:46–14:55:45，wrapper `elapsed_seconds=178.509`、exit 0）、[`scripts/evaluate_detection.py`](scripts/evaluate_detection.py)；框架产物目录 `D:\datasets\wheat\e1_experiments\E1-cross-domain\eval_detection\det_test`。作为对照，第 4 轮旧快照的 test 检测为 P 0.659510 / R 0.480241 / mAP@0.5 0.519531 / mAP@0.5:0.95 0.200056（已作废）。
 
 ## 7. 局限与下一步
 
-- 只完成 4/8 轮，不能声称收敛或最优；更不能把 val 好成绩当作跨域田间泛化。test 平均相对误差 78.150% 说明“欧洲五国训练见到的域”到“多国 test”存在明显差距；这里只报告基线，不提出未验证的改进结论。
+- 8/8 轮按预算截断完成，**不等于收敛或最优**：第 5–8 轮 val mAP@0.5:0.95 在 0.47069 → 0.47776 → 0.47448 → 0.47914 间平台波动；没有加练到 50 轮（按本次每轮 23–32 min 估，再练 42 轮约 16–22 h CPU）。跨域差距仍明显：test 平均相对误差 54.590%、pred 平均少 14.96 穗/图，说明“欧洲五国训练见到的域”到“多国 test”仍有明显差距；这里只报告基线，不提出未验证的改进结论。
+- 两份权重已被 Ultralytics final strip（`epoch=-1`、`best_fitness=None`、`optimizer=None`、`ema=None`），**不能再从它们 resume 续训**；若以后要跑 50 轮，只能以 `yolov8n.pt` 从 COCO 预训练权重新开新实验目录（约 16–22 h CPU），不是从本 run 接着练。
 - 预训练权重来自官方 HF 仓且校验匹配该仓 ETag，但与 GitHub v8.4.0 资产哈希不同；重构环境时要按本记录的 sha256 核验，不要写“与 GitHub v8.4.0 字节相同”。
-- 本机使用 `KMP_DUPLICATE_LIB_OK=TRUE` 变通，且 `pip check` 有未满足的声明依赖。结果是在当前 Windows/Anaconda 环境实测；正式复现建议独立 venv 重跑验证。
-- 源数据保护：Ultralytics 扫描时自动在 `D:\datasets\wheat\gwhd2021_yolo\labels\` 写过 `train.cache`（19:08:55）、`val.cache`（19:08:56）、`test.cache`（22:23:53），是本次运行产生的框架缓存，不是原始发布内容。22:38:40 已只删除这 3 个缓存；之后 `*.txt` 计数仍为 3655/1476/1381、缓存文件 0、`data.yaml` SHA-256 未变，见 [`logs/dataset-cache-cleanup.txt`](logs/dataset-cache-cleanup.txt)。没有重写原始图像、标签文本、parquet 或 yaml。
-- 下一步（需用户选择）：A. 按现有 4 轮结果收下基线，不再训练；B. 明确追加预算后从 `last.pt`（第 4 轮完整状态）续跑，而不是重开新实验/覆盖此目录；C. 后续正式实验再考虑 50 轮、早停和独立环境。P1 数据任务尚未开始，等待用户明确指令。
+- 本机使用 `KMP_DUPLICATE_LIB_OK=TRUE` 变通，且 `pip check` 有未满足的声明依赖。结果是在当前 Windows/Anaconda 环境实测；正式复现建议独立 venv 重跑验证。本次评估墙钟与 12-29 有快有慢（计数脚本内 1383 s vs 1621 s；其中 val 732 s vs 474 s 更慢、test 651 s vs 1108 s 更快），说明单次墙钟受同机负载影响，不能当性能基准。
+- 源数据保护：Ultralytics 扫描时会在 `D:\datasets\wheat\gwhd2021_yolo\labels\` 自动写标签缓存。12-29 22:38:40 首次清理 3 个缓存；续跑时 12-30 09:43:13 / 09:44:18 又写入 `train.cache`（4,069,331 字节）/ `val.cache`（1,204,845 字节）；12-30 14:55:44 评估全部结束后经 `tools/run_e1_eval_ep8.cmd` 再清一次（评估期间未出现 `test.cache`）。清理后缓存 0、`*.txt` 计数仍为 3655/1476/1381、`data.yaml` SHA-256 `39d45827722e60d00f249bbb64fdf2350f92761069443b082cb6b7af1d0e5c59` 未变，见 [`logs/dataset-cache-cleanup.txt`](logs/dataset-cache-cleanup.txt)。没有重写原始图像、标签文本、parquet 或 yaml。
+- 下一步（需用户选择）：A. 收下 8 轮结果作为 E1 最终口径（建议；正式实验若要 50 轮需另给预算并开新目录）；B. 把本次 `best.pt` 接入 `vision/wheat_vision/detector.py` 与 `/detect`（权重仍不入库）；C. P1 数据任务（FIP 1.0 校核 k=0.85、倒伏数据等）与本地自采图像。E2、E3、E5 尚未开始。
 
 ## 8. 数据与代码位置
 
@@ -119,5 +137,7 @@ test 验证器进度日志的 `Instances=67372`，与按标签非空行现数的
 - 冒烟子集（硬链接）：`D:\datasets\wheat\e1_smoke_200`。
 - 预训练权重：`D:\datasets\wheat\weights\yolov8n.pt`（不入库）。
 - 冒烟输出：`D:\datasets\wheat\e1_experiments\E1-cross-domain\runs\smoke200_yolov8n_640_e1_ompfix`。
-- 基线输出：`D:\datasets\wheat\e1_experiments\E1-cross-domain\runs\yolov8n_full_e8`；`weights/best.pt`、`last.pt` 不入库，记录 SHA-256。
-- 仓库证据：`experiments/E1-cross-domain/{README.md,metrics.json,per-image-counts.csv,smoke-sample.json,env-after-*.txt,logs/,scripts/}`；所有运行产物与权重大文件不入 git。
+- 基线输出：`D:\datasets\wheat\e1_experiments\E1-cross-domain\runs\yolov8n_full_e8`：`weights/best.pt`（6,501,482 字节，SHA-256 `5f46387c…84520`）与 `weights/last.pt`（6,501,482 字节，SHA-256 `e0596b14…3b0f`）不入库，记录在 [`logs/checkpoint-info.txt`](logs/checkpoint-info.txt)；同目录有 `results.csv`、`run-finish.json`（副本 `logs/run-finish.json`）、`run-request.json`、`args.yaml`（副本 `logs/train-resume2-args.yaml`）、`results.svg`、`BoxP/R/F1/PR_curve.svg`、`confusion_matrix(.normalized).svg`、`labels.jpg`、`val_batch0-2_{labels,pred}.jpg`、`train_batch0-2.jpg`。
+- 第 8 轮评估输出：仓库内 `metrics.json`、`per-image-counts.csv`、`detection-test-metrics.json`、`logs/eval-count-console-ep8.log`、`logs/eval-count-run-summary-ep8.json`、`logs/eval-detection-console-ep8.log`、`logs/eval-detection-run-summary-ep8.json`、`logs/metrics-recheck.txt`；检测评估框架产物 `D:\datasets\wheat\e1_experiments\E1-cross-domain\eval_detection\det_test`（不入库）。
+- 续跑证据：`logs/resume-precheck.txt`、`logs/resume-attempt1-interruption.txt`、`logs/train-resume1-request.json`、`logs/train-resume1-console.log`、`logs/train-resume2-request.json`、`logs/train-resume2-args.yaml`、`logs/train-resume2-console.log`、`logs/run-finish.json`；脚本 `scripts/resume_yolo.py`。启动器 `tools/run_e1_resume.cmd`（续跑）、`tools/run_e1_eval_ep8.cmd`（第 8 轮重评）与 `tools/watch_e1_progress.ps1` 在毕设工作区 `tools/`，不在本仓库内。
+- 仓库证据：`experiments/E1-cross-domain/{README.md,metrics.json,per-image-counts.csv,smoke-sample.json,env-after-*.txt,detection-test-metrics.json,logs/,scripts/}`；所有运行产物与权重大文件不入 git。
