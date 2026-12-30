@@ -1,5 +1,8 @@
 import { Link } from 'react-router-dom';
 
+import { Badge, Card } from '../components/ui';
+import type { BadgeTone } from '../components/ui';
+
 const PIPELINE = [
   { step: '01', title: '地块建档', desc: '登记地块、品种、播期，维护穗粒数与千粒重参数' },
   { step: '02', title: '采集与标定', desc: '俯拍图中定位 A4 标定物，透视校正得到画面覆盖的实际面积' },
@@ -7,31 +10,81 @@ const PIPELINE = [
   { step: '04', title: '亩穗数与估产', desc: '三要素公式推算理论亩产，给出误差区间与敏感性说明' },
 ];
 
-const STATUS_ROWS = [
+interface StatusRow {
+  module: string;
+  state: string;
+  tone: BadgeTone;
+  detail: string;
+}
+
+// 状态表只写仓库当前真实状态；每次能力变化同步更新，避免把占位写成已完成。
+const STATUS_ROWS: StatusRow[] = [
   {
     module: 'vision/ 视觉换算库',
     state: '已实现',
     tone: 'done',
-    detail: '标定单应性、亩穗数换算、三要素估产、GWHD 标注转换；35 项单元测试通过',
+    detail: '标定单应性、亩穗数换算、三要素估产与 GWHD 标注转换；35 项单元测试通过。',
+  },
+  {
+    module: 'YOLOv8 检测模型（E1）',
+    state: '已训练 · 未接入',
+    tone: 'partial',
+    detail:
+      'yolov8n / imgsz 640 / CPU 已完成 8/8 轮（2026-12-30），best.pt 为第 8 轮（6,501,482 字节，已 strip，权重不入库）；训练内 val mAP@0.5 0.88975、mAP@0.5:0.95 0.47914；尚未接入视觉服务 /detect 与前端页面。',
+  },
+  {
+    module: 'vision/ 视觉服务',
+    state: '部分可用',
+    tone: 'partial',
+    detail:
+      '/health、POST /api/v1/calibrate、POST /api/v1/yield/estimate 已实现；/detect 尚未接入 E1 权重。',
   },
   {
     module: 'server/ 服务端',
-    state: '骨架',
+    state: '待联调',
     tone: 'partial',
-    detail: 'Fastify + Prisma（MySQL）数据模型；健康检查、品种与地块接口',
+    detail:
+      'Fastify + Prisma + MySQL 已实现 /api/health、GET/POST /api/varieties 与 /api/plots 增删改查源码；本机缺 server/.env（DATABASE_URL），MySQL 尚未迁移建表与写入种子数据，/api/varieties 当前返回 500。',
   },
   {
     module: 'frontend/ 前端',
-    state: '骨架',
+    state: '部分可用',
     tone: 'partial',
-    detail: '页面路由与产量估算计算器可运行，其余业务模块为占位页',
+    detail:
+      '9 个路由已统一外壳与设计变量；产量估算（/yield）为真实可用计算器，其余业务页面仍为占位页。',
   },
   {
-    module: 'YOLOv8 检测',
-    state: '待接入',
+    module: 'M5 基本苗计数',
+    state: '占位',
     tone: 'pending',
-    detail: '阶段二获取 GWHD 2021、转换标注并训练 yolov8n 基线模型',
+    detail: '页面骨架；冬前苗情模型与记录未开始，阶段五待开发。',
   },
+  {
+    module: 'M6 多期长势对比',
+    state: '占位',
+    tone: 'pending',
+    detail: '页面骨架；多期记录查询接口未实现，待接入。',
+  },
+  {
+    module: 'M7 倒伏评估（扩展）',
+    state: '仅原型占位',
+    tone: 'extension',
+    detail: '扩展模块，仅原型；E5 倒伏实验尚未开始，无模型与查勘记录导出。',
+  },
+  {
+    module: '登录 / 注册',
+    state: '占位',
+    tone: 'pending',
+    detail: '阶段五待开发；服务端暂无认证与角色鉴权，不提供假登录。',
+  },
+];
+
+const E1_METRICS = [
+  { label: '训练轮数', value: '8 / 8 轮（CPU 预算截断，不等于收敛）' },
+  { label: '训练内 val（第 8 轮）', value: 'mAP@0.5 0.88975 · mAP@0.5:0.95 0.47914' },
+  { label: '计数工作点 val', value: 'MAE 3.807 穗/图 · 相对误差 12.962% · R² 0.841269' },
+  { label: '跨域 test（只报不调）', value: 'MAE 15.762 穗/图 · 相对误差 54.590% · R² 0.815398' },
+  { label: 'test 检测（Ultralytics 默认）', value: 'mAP@0.5 0.646959 · mAP@0.5:0.95 0.288993' },
 ];
 
 export default function DashboardPage() {
@@ -86,7 +139,7 @@ export default function DashboardPage() {
                 <tr key={row.module}>
                   <td>{row.module}</td>
                   <td>
-                    <span className={`badge badge-${row.tone}`}>{row.state}</span>
+                    <Badge tone={row.tone}>{row.state}</Badge>
                   </td>
                   <td>{row.detail}</td>
                 </tr>
@@ -94,6 +147,35 @@ export default function DashboardPage() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section aria-labelledby="e1-title">
+        <h2 id="e1-title" className="section-title">
+          E1 跨域基线关键结果
+        </h2>
+        <Card
+          title="YOLOv8n · GWHD 2021 · CPU（2026-12-30）"
+          extra={<Badge tone="partial">已训练 · 未接入服务</Badge>}
+        >
+          <dl className="metric-list">
+            {E1_METRICS.map((item) => (
+              <div className="metric-row" key={item.label}>
+                <dt>{item.label}</dt>
+                <dd>{item.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="muted">
+            数据口径：GWHD 2021 未清洗版本 <code>gwhd2021@2366b6be2328</code>；train 仅欧洲五国，val 选轮次，test 为
+            美、澳、墨、中、日、苏丹且只报不调。train 未见中国域，E1 只能称跨域基线，不能证明国内麦田效果。
+            best.pt 为第 8 轮权重，只读推理用，保存在本机 D 盘实验目录、不入 git。
+          </p>
+          <p className="muted">
+            完整证据（数据划分、逐图计数、检测指标与局限说明）见仓库文档{' '}
+            <code>experiments/E1-cross-domain/README.md</code> 与{' '}
+            <code>docs/05-数据质量与口径说明.md</code>。
+          </p>
+        </Card>
       </section>
 
       <section className="card formula-card">
