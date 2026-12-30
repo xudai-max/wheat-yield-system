@@ -1,0 +1,187 @@
+{
+  "experiment": "E5",
+  "model_version": "yolov8n-cls-lodging-grid4x1-e12",
+  "method": "4×1 网格切分 + YOLOv8n-cls 图像块分类（图像级弱标注）",
+  "classes": {
+    "none": "未倒伏",
+    "light": "轻度",
+    "moderate": "中度",
+    "heavy": "重度"
+  },
+  "class_order": [
+    "未倒伏",
+    "轻度",
+    "中度",
+    "重度"
+  ],
+  "grid": {
+    "rows": 1,
+    "cols": 4,
+    "imgsz": 224
+  },
+  "class_mean_area_train": {
+    "none": 0.0,
+    "light": 57.86,
+    "moderate": 83.73,
+    "heavy": 95.76
+  },
+  "dataset": {
+    "source": "Zenodo 3952422 (DOI 10.5281/zenodo.3952422), CC BY 4.0",
+    "subset_images": 300,
+    "subset_note": "全量 1248 张（528 未倒伏 / 40 轻度 / 213 中度 / 467 重度）的分层抽样子集 300 张：None 90 / Light 40 / Moderate 85 / Heavy 85；受 Zenodo 下载带宽限制未下全量",
+    "split": {
+      "test": 46,
+      "train": 208,
+      "val": 46
+    },
+    "split_unit": "按 Plot_ID 分层，图像之间无重叠、无泄漏；无图块级真值"
+  },
+  "metrics": {
+    "val": {
+      "n_images": 46,
+      "accuracy": 0.7826,
+      "macro_f1": 0.7544,
+      "cohen_kappa": 0.6988,
+      "confusion_matrix": [
+        [
+          12,
+          1,
+          1,
+          0
+        ],
+        [
+          3,
+          3,
+          0,
+          0
+        ],
+        [
+          4,
+          0,
+          8,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          13
+        ]
+      ],
+      "confusion_matrix_labels": [
+        "未倒伏",
+        "轻度",
+        "中度",
+        "重度"
+      ],
+      "per_class": {
+        "未倒伏": {
+          "precision": 0.6316,
+          "recall": 0.8571,
+          "f1": 0.7273,
+          "support": 14
+        },
+        "轻度": {
+          "precision": 0.75,
+          "recall": 0.5,
+          "f1": 0.6,
+          "support": 6
+        },
+        "中度": {
+          "precision": 0.8889,
+          "recall": 0.6154,
+          "f1": 0.7273,
+          "support": 13
+        },
+        "重度": {
+          "precision": 0.9286,
+          "recall": 1.0,
+          "f1": 0.963,
+          "support": 13
+        }
+      },
+      "lodging_rate_mae": 17.38,
+      "lodging_rate_rmse": 31.36,
+      "pred_rate_mean": 49.61,
+      "true_area_mean": 57.83
+    },
+    "test": {
+      "n_images": 46,
+      "accuracy": 0.7391,
+      "macro_f1": 0.7181,
+      "cohen_kappa": 0.6459,
+      "confusion_matrix": [
+        [
+          12,
+          1,
+          1,
+          0
+        ],
+        [
+          2,
+          4,
+          0,
+          0
+        ],
+        [
+          1,
+          3,
+          8,
+          1
+        ],
+        [
+          0,
+          0,
+          3,
+          10
+        ]
+      ],
+      "confusion_matrix_labels": [
+        "未倒伏",
+        "轻度",
+        "中度",
+        "重度"
+      ],
+      "per_class": {
+        "未倒伏": {
+          "precision": 0.8,
+          "recall": 0.8571,
+          "f1": 0.8276,
+          "support": 14
+        },
+        "轻度": {
+          "precision": 0.5,
+          "recall": 0.6667,
+          "f1": 0.5714,
+          "support": 6
+        },
+        "中度": {
+          "precision": 0.6667,
+          "recall": 0.6154,
+          "f1": 0.64,
+          "support": 13
+        },
+        "重度": {
+          "precision": 0.9091,
+          "recall": 0.7692,
+          "f1": 0.8333,
+          "support": 13
+        }
+      },
+      "lodging_rate_mae": 16.48,
+      "lodging_rate_rmse": 29.77,
+      "pred_rate_mean": 55.29,
+      "true_area_mean": 57.83
+    },
+    "tile_level_weak_label_accuracy": {
+      "val": 0.7609,
+      "test": 0.6739
+    }
+  },
+  "weights": {
+    "path": "D:\\datasets\\wheat\\lodging_e5\\lodging_yolov8n_cls.pt",
+    "size_bytes": 2969672,
+    "sha256": "61734acf8375cf8e1d4f5c79491d2aaf178bed0d4c77944229bb718f0a3b9533",
+    "pretrained": "D:\\datasets\\wheat\\weights\\yolov8n-cls.pt"
+  }
+}

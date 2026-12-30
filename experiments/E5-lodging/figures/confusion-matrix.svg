@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="390" viewBox="0 0 760 390" role="img" aria-label="E5 倒伏分级混淆矩阵（验证集与测试集）" font-family="Microsoft YaHei, Noto Sans SC, PingFang SC, sans-serif">
+<rect width="760" height="390" rx="14" fill="#ffffff"/>
+<text x="380" y="30" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">E5 倒伏分级混淆矩阵（YOLOv8n-cls 4×1 网格原型，每格为图像数）</text>
+<g transform="translate(50,78)">
+<text x="150" y="0" text-anchor="middle" font-size="16" font-weight="700" fill="#1f2937">验证集 val（46 张）</text>
+<text x="150" y="22" text-anchor="middle" font-size="11" fill="#4b5563">accuracy 0.7826 · macro-F1 0.7544 · Kappa 0.6988</text>
+<text x="222" y="45" text-anchor="middle" font-size="11" fill="#4b5563">预测类别</text>
+<text x="18" y="180" text-anchor="middle" font-size="11" fill="#4b5563" transform="rotate(-90 18 180)">真实类别</text>
+<text x="129.0" y="48" text-anchor="middle" font-size="12" fill="#2f7d4f">未倒伏</text>
+<text x="191.0" y="48" text-anchor="middle" font-size="12" fill="#d9a400">轻度</text>
+<text x="253.0" y="48" text-anchor="middle" font-size="12" fill="#d97706">中度</text>
+<text x="315.0" y="48" text-anchor="middle" font-size="12" fill="#b91c1c">重度</text>
+<text x="90" y="91.0" text-anchor="end" font-size="12" fill="#2f7d4f">未倒伏</text>
+<rect x="98" y="56" width="62" height="62" fill="rgba(22,101,52,0.71)" stroke="#ffffff" stroke-width="2"/>
+<text x="129.0" y="92.0" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">12</text>
+<rect x="160" y="56" width="62" height="62" fill="rgba(185,28,28,0.09)" stroke="#ffffff" stroke-width="2"/>
+<text x="191.0" y="92.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">1</text>
+<rect x="222" y="56" width="62" height="62" fill="rgba(185,28,28,0.09)" stroke="#ffffff" stroke-width="2"/>
+<text x="253.0" y="92.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">1</text>
+<rect x="284" y="56" width="62" height="62" fill="#f8fafc" stroke="#ffffff" stroke-width="2"/>
+<text x="315.0" y="92.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">0</text>
+<text x="90" y="153.0" text-anchor="end" font-size="12" fill="#d9a400">轻度</text>
+<rect x="98" y="118" width="62" height="62" fill="rgba(185,28,28,0.33)" stroke="#ffffff" stroke-width="2"/>
+<text x="129.0" y="154.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">3</text>
+<rect x="160" y="118" width="62" height="62" fill="rgba(22,101,52,0.47)" stroke="#ffffff" stroke-width="2"/>
+<text x="191.0" y="154.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">3</text>
+<rect x="222" y="118" width="62" height="62" fill="#f8fafc" stroke="#ffffff" stroke-width="2"/>
+<text x="253.0" y="154.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">0</text>
+<rect x="284" y="118" width="62" height="62" fill="#f8fafc" stroke="#ffffff" stroke-width="2"/>
+<text x="315.0" y="154.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">0</text>
+<text x="90" y="215.0" text-anchor="end" font-size="12" fill="#d97706">中度</text>
+<rect x="98" y="180" width="62" height="62" fill="rgba(185,28,28,0.22)" stroke="#ffffff" stroke-width="2"/>
+<text x="129.0" y="216.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">4</text>
+<rect x="160" y="180" width="62" height="62" fill="#f8fafc" stroke="#ffffff" stroke-width="2"/>
+<text x="191.0" y="216.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">0</text>
+<rect x="222" y="180" width="62" height="62" fill="rgba(22,101,52,0.55)" stroke="#ffffff" stroke-width="2"/>
+<text x="253.0" y="216.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">8</text>
+<rect x="284" y="180" width="62" height="62" fill="rgba(185,28,28,0.09)" stroke="#ffffff" stroke-width="2"/>
+<text x="315.0" y="216.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">1</text>
+<text x="90" y="277.0" text-anchor="end" font-size="12" fill="#b91c1c">重度</text>
+<rect x="98" y="242" width="62" height="62" fill="#f8fafc" stroke="#ffffff" stroke-width="2"/>
+<text x="129.0" y="278.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">0</text>
+<rect x="160" y="242" width="62" height="62" fill="#f8fafc" stroke="#ffffff" stroke-width="2"/>
+<text x="191.0" y="278.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">0</text>
+<rect x="222" y="242" width="62" height="62" fill="#f8fafc" stroke="#ffffff" stroke-width="2"/>
+<text x="253.0" y="278.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">0</text>
+<rect x="284" y="242" width="62" height="62" fill="rgba(22,101,52,0.80)" stroke="#ffffff" stroke-width="2"/>
+<text x="315.0" y="278.0" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">13</text>
+</g>
+<g transform="translate(410,78)">
+<text x="150" y="0" text-anchor="middle" font-size="16" font-weight="700" fill="#1f2937">独立测试集 test（46 张）</text>
+<text x="150" y="22" text-anchor="middle" font-size="11" fill="#4b5563">accuracy 0.7391 · macro-F1 0.7181 · Kappa 0.6459</text>
+<text x="222" y="45" text-anchor="middle" font-size="11" fill="#4b5563">预测类别</text>
+<text x="18" y="180" text-anchor="middle" font-size="11" fill="#4b5563" transform="rotate(-90 18 180)">真实类别</text>
+<text x="129.0" y="48" text-anchor="middle" font-size="12" fill="#2f7d4f">未倒伏</text>
+<text x="191.0" y="48" text-anchor="middle" font-size="12" fill="#d9a400">轻度</text>
+<text x="253.0" y="48" text-anchor="middle" font-size="12" fill="#d97706">中度</text>
+<text x="315.0" y="48" text-anchor="middle" font-size="12" fill="#b91c1c">重度</text>
+<text x="90" y="91.0" text-anchor="end" font-size="12" fill="#2f7d4f">未倒伏</text>
+<rect x="98" y="56" width="62" height="62" fill="rgba(22,101,52,0.71)" stroke="#ffffff" stroke-width="2"/>
+<text x="129.0" y="92.0" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">12</text>
+<rect x="160" y="56" width="62" height="62" fill="rgba(185,28,28,0.09)" stroke="#ffffff" stroke-width="2"/>
+<text x="191.0" y="92.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">1</text>
+<rect x="222" y="56" width="62" height="62" fill="rgba(185,28,28,0.09)" stroke="#ffffff" stroke-width="2"/>
+<text x="253.0" y="92.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">1</text>
+<rect x="284" y="56" width="62" height="62" fill="#f8fafc" stroke="#ffffff" stroke-width="2"/>
+<text x="315.0" y="92.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">0</text>
+<text x="90" y="153.0" text-anchor="end" font-size="12" fill="#d9a400">轻度</text>
+<rect x="98" y="118" width="62" height="62" fill="rgba(185,28,28,0.23)" stroke="#ffffff" stroke-width="2"/>
+<text x="129.0" y="154.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">2</text>
+<rect x="160" y="118" width="62" height="62" fill="rgba(22,101,52,0.58)" stroke="#ffffff" stroke-width="2"/>
+<text x="191.0" y="154.0" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">4</text>
+<rect x="222" y="118" width="62" height="62" fill="#f8fafc" stroke="#ffffff" stroke-width="2"/>
+<text x="253.0" y="154.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">0</text>
+<rect x="284" y="118" width="62" height="62" fill="#f8fafc" stroke="#ffffff" stroke-width="2"/>
+<text x="315.0" y="154.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">0</text>
+<text x="90" y="215.0" text-anchor="end" font-size="12" fill="#d97706">中度</text>
+<rect x="98" y="180" width="62" height="62" fill="rgba(185,28,28,0.09)" stroke="#ffffff" stroke-width="2"/>
+<text x="129.0" y="216.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">1</text>
+<rect x="160" y="180" width="62" height="62" fill="rgba(185,28,28,0.18)" stroke="#ffffff" stroke-width="2"/>
+<text x="191.0" y="216.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">3</text>
+<rect x="222" y="180" width="62" height="62" fill="rgba(22,101,52,0.55)" stroke="#ffffff" stroke-width="2"/>
+<text x="253.0" y="216.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">8</text>
+<rect x="284" y="180" width="62" height="62" fill="rgba(185,28,28,0.09)" stroke="#ffffff" stroke-width="2"/>
+<text x="315.0" y="216.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">1</text>
+<text x="90" y="277.0" text-anchor="end" font-size="12" fill="#b91c1c">重度</text>
+<rect x="98" y="242" width="62" height="62" fill="#f8fafc" stroke="#ffffff" stroke-width="2"/>
+<text x="129.0" y="278.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">0</text>
+<rect x="160" y="242" width="62" height="62" fill="#f8fafc" stroke="#ffffff" stroke-width="2"/>
+<text x="191.0" y="278.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">0</text>
+<rect x="222" y="242" width="62" height="62" fill="rgba(185,28,28,0.18)" stroke="#ffffff" stroke-width="2"/>
+<text x="253.0" y="278.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">3</text>
+<rect x="284" y="242" width="62" height="62" fill="rgba(22,101,52,0.65)" stroke="#ffffff" stroke-width="2"/>
+<text x="315.0" y="278.0" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">10</text>
+</g>
+<text x="380" y="378" text-anchor="middle" font-size="11" fill="#6b7280">图像级弱标注（无图块级真值）；倒伏率 MAE：val 17.38 / test 16.48 个百分点；300/1248 张分层抽样，仅课程原型验证</text>
+</svg>

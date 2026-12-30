@@ -343,6 +343,93 @@ export function createSeedlingRecord(payload: SeedlingPayload): Promise<Seedling
   return request<SeedlingRecordSaved>('/seedlings', { method: 'POST', body: JSON.stringify(payload) });
 }
 
+export interface LodgingTileRecord {
+  tileIndex: number;
+  row: number;
+  col: number;
+  bbox: [number, number, number, number];
+  predictedClass: string;
+  confidence: number;
+  probabilities: Record<string, number>;
+}
+
+export interface LodgingReportPayload {
+  plotId: number;
+  imagePath: string;
+  imageHash: string;
+  width: number;
+  height: number;
+  modelVersion: string;
+  lodgingRate: number;
+  level: string;
+  meanConfidence?: number;
+  gridRows?: number;
+  gridCols?: number;
+  tiles: LodgingTileRecord[];
+}
+
+export interface LodgingReportSaved {
+  captureId: number;
+  report: {
+    id: number;
+    plotId: number;
+    captureId: number;
+    lodgingRate: number;
+    level: string;
+    imageFingerprint: string;
+    modelVersion: string | null;
+    meanConfidence: number | null;
+    tiles: LodgingTileRecord[];
+    pdfPath: string | null;
+    createdAt: string;
+  };
+  rateNote: string;
+  scopeNote: string;
+}
+
+export interface PlotLodgingItem {
+  captureId: number;
+  reportId: number;
+  capturedAt: string;
+  imagePath: string;
+  imageFingerprint: string;
+  width: number;
+  height: number;
+  modelVersion: string | null;
+  lodgingRate: number;
+  level: string;
+  meanConfidence: number | null;
+  tiles: LodgingTileRecord[];
+  pdfPath: string | null;
+  pdfAvailable: boolean;
+  createdAt: string;
+}
+
+export interface PlotLodgingReportsResponse {
+  plot: {
+    id: number;
+    code: string;
+    name: string;
+    areaMu: number;
+    variety: { id: number; name: string } | null;
+  };
+  levels: string[];
+  rateNote: string;
+  levelNote: string;
+  scopeNote: string;
+  records: PlotLodgingItem[];
+}
+
+/** 查询某地块已落库的倒伏查勘记录（E5 扩展原型）。 */
+export function fetchPlotLodgingReports(plotId: number): Promise<PlotLodgingReportsResponse> {
+  return request<PlotLodgingReportsResponse>(`/plots/${plotId}/lodging-reports`);
+}
+
+/** 保存倒伏查勘记录（服务端事务写入 captures(type=LODGING) + lodging_reports；同图指纹重复返回 409）。 */
+export function createLodgingReport(payload: LodgingReportPayload): Promise<LodgingReportSaved> {
+  return request<LodgingReportSaved>('/lodging-reports', { method: 'POST', body: JSON.stringify(payload) });
+}
+
 export interface YieldEstimatePayload {
   /** 亩穗数（穗/亩） */
   spikesPerMu: number;

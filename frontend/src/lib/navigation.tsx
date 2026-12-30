@@ -112,7 +112,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/yield', label: '产量估算', icon: icons.yield, state: 'done', stateLabel: '可用' },
       { to: '/seedling', label: '苗期叶尖计数', icon: icons.seedling, state: 'done', stateLabel: 'C1 原型' },
       { to: '/trend', label: '多期长势对比', icon: icons.trend, state: 'done', stateLabel: '可用' },
-      { to: '/lodging', label: '倒伏评估 · 扩展', icon: icons.lodging, state: 'extension', stateLabel: '仅原型' },
+      { to: '/lodging', label: '倒伏评估 · 扩展', icon: icons.lodging, state: 'extension', stateLabel: 'E5 原型' },
     ],
   },
   {

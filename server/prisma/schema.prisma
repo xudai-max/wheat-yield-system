@@ -168,17 +168,22 @@ model YieldEstimateRecord {
   @@map("yield_estimates")
 }
 
-// M7：倒伏评估与查勘记录
+// M7：倒伏评估与查勘记录（E5 扩展原型）
+// 口径：lodgingRate 为“网格分类等级对应的经验倒伏面积映射估算（%）”，不是像素级倒伏面积测量；
+// 不替代保险公司现场查勘结论；pdfPath 字段保留但 PDF 导出尚未实现（E5 原型仅落库查勘记录）。
 model LodgingReport {
   id               Int      @id @default(autoincrement())
   captureId        Int      @unique
   capture          Capture  @relation(fields: [captureId], references: [id], onDelete: Cascade)
   plotId           Int
   plot             Plot     @relation(fields: [plotId], references: [id], onDelete: Cascade)
-  lodgingRate      Float // 倒伏率
-  level            String // 倒伏等级（四级）
-  imageFingerprint String   @db.Char(64) // 图像指纹（SHA-256）
-  pdfPath          String? // 导出的 PDF 路径
+  lodgingRate      Float // 倒伏率估算（0～100，%）
+  level            String // 倒伏等级（未倒伏 / 轻度 / 中度 / 重度）
+  imageFingerprint String   @unique @db.Char(64) // 图像 SHA-256 指纹，全系统防重复用图
+  modelVersion     String? // 倒伏分类模型版本
+  meanConfidence   Float? // 图像级平均置信度（四类平均概率最大值）
+  tilesJson        Json? // 网格切分图块预测（tileIndex/row/col/bbox/predictedClass/confidence/probabilities）
+  pdfPath          String? // 预留：PDF 查勘报表路径（尚未实现）
   createdAt        DateTime @default(now())
 
   @@index([plotId])

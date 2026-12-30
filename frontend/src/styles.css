@@ -2226,3 +2226,57 @@ h3 {
     display: none;
   }
 }
+
+/* E5 倒伏评估扩展原型：4×1 网格覆盖层 */
+.lodging-stage {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid #d7dfd0;
+  background: #1f2a1c;
+}
+
+.lodging-stage img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.lodging-grid-box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  pointer-events: none;
+}
+
+.lodging-grid-box span {
+  display: inline-block;
+  margin: 2px;
+  padding: 1px 5px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #fff;
+  background: rgba(20, 28, 18, 0.72);
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.lodging-grid-box.level-none {
+  border-color: #2f8f46;
+}
+
+.lodging-grid-box.level-light {
+  border-color: #d4a017;
+}
+
+.lodging-grid-box.level-moderate {
+  border-color: #e0701a;
+}
+
+.lodging-grid-box.level-heavy {
+  border-color: #c62828;
+}

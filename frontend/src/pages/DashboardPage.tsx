@@ -51,7 +51,7 @@ const STATUS_ROWS: StatusRow[] = [
     state: '主体可用',
     tone: 'partial',
     detail:
-      '9 个路由已统一外壳与设计变量；登录 / 注册（登录页、路由守卫、令牌自动携带、401 失效回登录页、当前用户与退出）已接入真实接口；产量估算（/yield 三要素计算器、当前结果 CSV 导出、按地块保存并导出估产记录）、地块建档（/plots 增删改查）、采集与标定（/capture）、麦穗检测计数（/detection 含检测记录保存与按地块导出 CSV）、苗期叶尖计数（/seedling，C1 小样本原型，口径叶尖数 个/m²）、多期长势对比（/trend 原生 SVG 趋势图 + SVG/CSV 导出）均已真实可用并完成本地数据库联调；倒伏为扩展模块仅原型。',
+      '9 个路由已统一外壳与设计变量；登录 / 注册（登录页、路由守卫、令牌自动携带、401 失效回登录页、当前用户与退出）已接入真实接口；产量估算（/yield 三要素计算器、当前结果 CSV 导出、按地块保存并导出估产记录）、地块建档（/plots 增删改查）、采集与标定（/capture）、麦穗检测计数（/detection 含检测记录保存与按地块导出 CSV）、苗期叶尖计数（/seedling，C1 小样本原型，口径叶尖数 个/m²）、多期长势对比（/trend 原生 SVG 趋势图 + SVG/CSV 导出）均已真实可用并完成本地数据库联调；倒伏评估（/lodging，E5 原型，含查勘记录保存与图像指纹防重）已接入真实接口。',
   },
   {
     module: 'M5 苗期叶尖计数（C1 原型）',
@@ -68,10 +68,11 @@ const STATUS_ROWS: StatusRow[] = [
       '服务端 GET /api/plots/:id/trend 与前端原生 SVG 趋势图、各期记录卡片已实现并完成本地数据库联调（按拍摄时间聚合各期记录，单期给出提示、失败时显示失败态，不编造趋势）；趋势页已支持导出独立 SVG 与记录明细 CSV（纯前端本地生成，不修改数据库）；检测页已支持按地块导出已落库检测记录 CSV；估产页已支持导出当前计算结果 CSV 及按地块保存/导出估产记录 CSV（服务端复算并落库参数快照）；苗期叶尖记录已接入多期对比（口径 个/m²，不与基本苗/穗数混算）；仅 PDF 报告尚未实现。',
   },
   {
-    module: 'M7 倒伏评估（扩展）',
-    state: '仅原型占位',
-    tone: 'extension',
-    detail: '扩展模块，仅原型；E5 倒伏实验尚未开始，无模型与查勘记录导出。',
+    module: 'M7 倒伏评估（E5 原型）',
+    state: 'E5 原型',
+    tone: 'partial',
+    detail:
+      '基于 Zenodo 3952422（CC BY 4.0）300/1248 张分层抽样、4×1 网格切分 + YOLOv8n-cls 图块分类原型（权重不入库）；test 46 张图：准确率 0.7391、macro-F1 0.7181、Cohen’s Kappa 0.6459、倒伏率 MAE 16.48 个百分点；视觉服务 /api/v1/lodging/model 与 /api/v1/detect-lodging、服务端 GET /api/plots/:id/lodging-reports 与 POST /api/lodging-reports（图像 SHA-256 指纹唯一防重、captures + lodging_reports 落库）、前端 /lodging 已接入。倒伏率为等级-经验面积映射估算，非像素级实测；图像级弱标注、无图块级真值；PDF 查勘报表尚未实现，不替代保险查勘结论。',
   },
   {
     module: '登录 / 注册',

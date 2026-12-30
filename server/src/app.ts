@@ -10,6 +10,7 @@ import { ZodError } from 'zod';
 import { authRoutes } from './routes/auth.js';
 import { detectionRoutes } from './routes/detections.js';
 import { healthRoutes } from './routes/health.js';
+import { lodgingRoutes } from './routes/lodging.js';
 import { plotRoutes } from './routes/plots.js';
 import { seedlingRoutes } from './routes/seedlings.js';
 import { trendRoutes } from './routes/trend.js';
@@ -60,6 +61,7 @@ export function buildApp() {
   app.register(plotRoutes, { prefix: '/api' });
   app.register(detectionRoutes, { prefix: '/api' });
   app.register(seedlingRoutes, { prefix: '/api' });
+  app.register(lodgingRoutes, { prefix: '/api' });
   app.register(trendRoutes, { prefix: '/api' });
   app.register(yieldEstimateRoutes, { prefix: '/api' });
 

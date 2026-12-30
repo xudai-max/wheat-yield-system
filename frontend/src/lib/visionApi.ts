@@ -214,6 +214,66 @@ export function detectSeedlings(
   });
 }
 
+export interface LodgingModelInfoResponse {
+  model_version: string;
+  weights_path: string;
+  exists: boolean;
+  size_bytes: number | null;
+  sha256: string | null;
+  grid_rows: number;
+  grid_cols: number;
+  imgsz: number;
+  classes: string[];
+  class_mean_area: Record<string, number>;
+  val_metrics: Record<string, number> | null;
+  test_metrics: Record<string, number> | null;
+  scope_note: string;
+  loaded_models: number;
+}
+
+export interface LodgingTileResponse {
+  tile_index: number;
+  row: number;
+  col: number;
+  bbox: number[];
+  predicted_class: string;
+  confidence: number;
+  probabilities: Record<string, number>;
+}
+
+export interface LodgingDetectResponse {
+  model_version: string;
+  weights_sha256: string;
+  image_width: number;
+  image_height: number;
+  grid_rows: number;
+  grid_cols: number;
+  lodging_rate: number;
+  level: string;
+  confidence: number;
+  probabilities: Record<string, number>;
+  tiles: LodgingTileResponse[];
+  elapsed_ms: number;
+  is_prototype: boolean;
+  scope_note: string;
+}
+
+/** E5 倒伏评估原型模型信息（只读文件元信息）。 */
+export function fetchLodgingModelInfo(): Promise<LodgingModelInfoResponse> {
+  return visionRequest<LodgingModelInfoResponse>('/api/v1/lodging/model');
+}
+
+/** 上传受灾地块图像到 POST /api/v1/detect-lodging，返回倒伏率估算、四级等级与网格图块预测。 */
+export function detectLodging(file: File, signal?: AbortSignal): Promise<LodgingDetectResponse> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  return visionRequest<LodgingDetectResponse>('/api/v1/detect-lodging', {
+    method: 'POST',
+    body: form,
+    signal,
+  });
+}
+
 /** 浏览器会话级暂存：把标定结果交给检测页换算每平方米穗数（不落库、不持久化）。 */
 export interface SavedCalibration {
   imageName: string;

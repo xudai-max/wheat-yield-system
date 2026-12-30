@@ -17,6 +17,7 @@ try:
 
     from wheat_vision.service import (
         DEFAULT_E1_WEIGHTS,
+        DEFAULT_LODGING_WEIGHTS,
         DEFAULT_SEEDLING_WEIGHTS,
         EXPECTED_WEIGHTS_SHA256,
         app,
@@ -27,6 +28,7 @@ except Exception as exc:  # pragma: no cover - 缺少 fastapi/httpx 时跳过本
     TestClient = None  # type: ignore[assignment]
     DEFAULT_E1_WEIGHTS = None  # type: ignore[assignment]
     DEFAULT_SEEDLING_WEIGHTS = None  # type: ignore[assignment]
+    DEFAULT_LODGING_WEIGHTS = None  # type: ignore[assignment]
     EXPECTED_WEIGHTS_SHA256 = ""
     _IMPORT_ERROR = exc
 
@@ -119,6 +121,28 @@ class VisionServiceTests(unittest.TestCase):
                 "/api/v1/detect-seedling",
                 files={"file": ("fake.jpg", b"not an image", "image/jpeg")},
             )
+            self.assertEqual(res.status_code, 503)
+
+    def test_lodging_model_metadata(self) -> None:
+        res = self.client.get("/api/v1/lodging/model")
+        self.assertEqual(res.status_code, 200)
+        body = res.json()
+        self.assertEqual(body["grid_rows"], 1)
+        self.assertEqual(body["grid_cols"], 4)
+        self.assertEqual(body["classes"], ["未倒伏", "轻度", "中度", "重度"])
+        self.assertIn("不替代保险公司现场查勘结论", body["scope_note"])
+        self.assertIn("PDF 查勘报表导出尚未实现", body["scope_note"])
+        self.assertEqual(body["exists"], DEFAULT_LODGING_WEIGHTS.exists())
+
+    def test_detect_lodging_rejects_non_image(self) -> None:
+        res = self.client.post(
+            "/api/v1/detect-lodging",
+            files={"file": ("fake.jpg", b"not an image", "image/jpeg")},
+        )
+        if DEFAULT_LODGING_WEIGHTS.exists():
+            self.assertEqual(res.status_code, 400)
+            self.assertIn("无法解码", res.json()["detail"])
+        else:
             self.assertEqual(res.status_code, 503)
 
 

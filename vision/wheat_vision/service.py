@@ -12,6 +12,12 @@
 - ``POST /api/v1/detect``：上传图像（multipart）→ E1 YOLOv8n 检测框、穗数与图像尺寸
 - ``GET  /api/v1/seedling/model``：C1 苗期叶尖计数原型权重元信息
 - ``POST /api/v1/detect-seedling``：上传苗期图像（multipart）→ 叶尖框与叶尖计数（个，未除面积）
+- ``GET  /api/v1/lodging/model``：E5 倒伏评估原型权重元信息（网格、类别经验面积、val/test 指标）
+- ``POST /api/v1/detect-lodging``：上传图像（multipart）→ 4×1 网格 + YOLOv8n-cls 分类 → 四级等级与倒伏率估算
+
+E5 倒伏原型权重默认读取本机 ``D:\\datasets\\wheat\\lodging_e5\\lodging_yolov8n_cls.pt``，
+可用环境变量 ``WHEAT_LODGING_MODEL_PATH`` 覆盖；模型为 Zenodo 3952422 300/1248 张分层抽样、
+图像级 Grade 弱标注原型，倒伏率为等级-经验面积映射估算，不是像素级面积实测。
 
 C1 叶尖原型权重默认读取::
 
@@ -55,6 +61,7 @@ from pydantic import BaseModel, Field
 from .calibration import A4_HEIGHT_M, A4_WIDTH_M, CalibrationError, solve_calibration
 from .detector import SpikeDetector
 from .leaf_tip import DEFAULT_NMS_RADIUS, DEFAULT_THRESHOLD, PATCH_SIZE, LeafTipDetector
+from .lodging import CLASS_LABELS_CN, DEFAULT_GRID_COLS, DEFAULT_GRID_ROWS, DEFAULT_IMGSZ, LodgingClassifier
 from .yield_estimate import VarietyParams, estimate_yield
 
 DEFAULT_E1_WEIGHTS = Path(
@@ -81,11 +88,29 @@ SEEDLING_SCOPE_NOTE = (
     "仅用于流程验证与原型演示，不代表全量数据或国内麦田泛化精度。"
 )
 
+DEFAULT_LODGING_WEIGHTS = Path(
+    os.environ.get(
+        "WHEAT_LODGING_MODEL_PATH",
+        r"D:\datasets\wheat\lodging_e5\lodging_yolov8n_cls.pt",
+    )
+)
+LODGING_MODEL_VERSION = os.environ.get("WHEAT_LODGING_MODEL_VERSION", "yolov8n-cls-lodging-grid4x1-e12")
+LODGING_SCOPE_NOTE = (
+    "E5 扩展模块原型：基于 Zenodo 3952422（DOI 10.5281/zenodo.3952422，CC BY 4.0）"
+    "300/1248 张分层抽样图像、图像级 Grade 弱标注训练的 YOLOv8n-cls 4×1 网格分类原型；"
+    "输出倒伏率（由预测等级对应的训练集经验倒伏面积映射估算，%）与四级等级（未倒伏/轻度/中度/重度）。"
+    "倒伏率为等级映射估算，不是像素级倒伏面积测量；样本量有限、仅课程原型验证，"
+    "不代表全量数据或国内麦田泛化精度，不替代保险公司现场查勘结论；PDF 查勘报表导出尚未实现。"
+)
+
 _detector_cache: dict[tuple[str, float, float], SpikeDetector] = {}
 _seedling_detector_cache: dict[tuple[str, float, float], LeafTipDetector] = {}
+_lodging_classifier_cache: dict[str, LodgingClassifier] = {}
 _weights_info_cache: dict[str, dict[str, object]] = {}
 _seedling_weights_info_cache: dict[str, dict[str, object]] = {}
+_lodging_weights_info_cache: dict[str, dict[str, object]] = {}
 _seedling_meta_cache: dict[str, dict[str, object]] = {}
+_lodging_meta_cache: dict[str, dict[str, object]] = {}
 
 
 def _seedling_meta() -> dict[str, object]:
@@ -513,4 +538,185 @@ async def detect_seedling(
         candidates_evaluated=int(detector.last_candidates_evaluated),
         elapsed_ms=round(elapsed_ms, 1),
         scope_note=SEEDLING_SCOPE_NOTE,
+    )
+
+
+def _lodging_weights_info(path: Path) -> dict[str, object]:
+    """读取并缓存 E5 倒伏模型权重元信息（不依赖 E1 的预期哈希）。"""
+    key = str(path)
+    cached = _lodging_weights_info_cache.get(key)
+    if cached is not None:
+        return cached
+    if not path.exists():
+        info: dict[str, object] = {"exists": False, "size_bytes": None, "sha256": None}
+    else:
+        digest = hashlib.sha256()
+        with path.open("rb") as fh:
+            for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+                digest.update(chunk)
+        info = {"exists": True, "size_bytes": path.stat().st_size, "sha256": digest.hexdigest()}
+    _lodging_weights_info_cache[key] = info
+    return info
+
+
+def _lodging_meta() -> dict[str, object]:
+    """读取与权重同目录的 lodging_model.json（网格、类别经验面积、验证/测试指标）。"""
+    path = DEFAULT_LODGING_WEIGHTS.with_name("lodging_model.json")
+    key = str(path)
+    if key not in _lodging_meta_cache:
+        meta: dict[str, object] = {}
+        if path.exists():
+            try:
+                meta = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                meta = {}
+        _lodging_meta_cache[key] = meta
+    return _lodging_meta_cache[key]
+
+
+def _get_lodging_classifier(path: Path) -> LodgingClassifier:
+    key = str(path)
+    classifier = _lodging_classifier_cache.get(key)
+    if classifier is None:
+        classifier = LodgingClassifier(model_path=path)
+        _lodging_classifier_cache[key] = classifier
+    return classifier
+
+
+class LodgingModelInfoResponse(BaseModel):
+    model_version: str
+    weights_path: str
+    exists: bool
+    size_bytes: int | None
+    sha256: str | None
+    grid_rows: int
+    grid_cols: int
+    imgsz: int
+    classes: list[str]
+    class_mean_area: dict[str, float]
+    val_metrics: dict[str, float] | None = None
+    test_metrics: dict[str, float] | None = None
+    scope_note: str
+    loaded_models: int
+
+
+@app.get("/api/v1/lodging/model", response_model=LodgingModelInfoResponse)
+def lodging_model_info() -> LodgingModelInfoResponse:
+    """E5 倒伏评估原型模型就绪状态（只读文件元信息，不触发加载）。"""
+    info = _lodging_weights_info(DEFAULT_LODGING_WEIGHTS)
+    meta = _lodging_meta()
+    return LodgingModelInfoResponse(
+        model_version=str(meta.get("model_version", LODGING_MODEL_VERSION)),
+        weights_path=str(DEFAULT_LODGING_WEIGHTS),
+        exists=bool(info["exists"]),
+        size_bytes=info["size_bytes"],  # type: ignore[arg-type]
+        sha256=info["sha256"],  # type: ignore[arg-type]
+        grid_rows=int(meta.get("grid_rows", DEFAULT_GRID_ROWS)),  # type: ignore[arg-type]
+        grid_cols=int(meta.get("grid_cols", DEFAULT_GRID_COLS)),  # type: ignore[arg-type]
+        imgsz=int(meta.get("imgsz", DEFAULT_IMGSZ)),  # type: ignore[arg-type]
+        classes=[str(c) for c in meta.get("class_labels_cn", list(CLASS_LABELS_CN))],  # type: ignore[union-attr]
+        class_mean_area={str(k): float(v) for k, v in (meta.get("class_mean_area") or {}).items()},  # type: ignore[union-attr]
+        val_metrics=meta.get("val_metrics") if isinstance(meta.get("val_metrics"), dict) else None,  # type: ignore[arg-type]
+        test_metrics=meta.get("test_metrics") if isinstance(meta.get("test_metrics"), dict) else None,  # type: ignore[arg-type]
+        scope_note=LODGING_SCOPE_NOTE,
+        loaded_models=len(_lodging_classifier_cache),
+    )
+
+
+class LodgingTileResponse(BaseModel):
+    tile_index: int
+    row: int
+    col: int
+    bbox: list[float] = Field(description="图块在原图的像素框 [x1, y1, x2, y2]")
+    predicted_class: str
+    confidence: float
+    probabilities: dict[str, float]
+
+
+class LodgingDetectResponse(BaseModel):
+    model_version: str
+    weights_sha256: str
+    image_width: int
+    image_height: int
+    grid_rows: int
+    grid_cols: int
+    lodging_rate: float = Field(description="倒伏率估算（%，由预测等级对应训练集经验倒伏面积映射估算，不是像素级倒伏面积测量）")
+    level: str
+    confidence: float
+    probabilities: dict[str, float]
+    tiles: list[LodgingTileResponse]
+    elapsed_ms: float
+    is_prototype: bool = True
+    scope_note: str
+
+
+@app.post("/api/v1/detect-lodging", response_model=LodgingDetectResponse)
+async def detect_lodging(file: UploadFile = File(..., description="受灾地块俯拍图像（JPG / PNG / TIFF 等）")) -> LodgingDetectResponse:
+    """E5 倒伏评估原型：4×1 网格切分 + YOLOv8n-cls 分类，返回倒伏率估算与四级等级。"""
+    info = _lodging_weights_info(DEFAULT_LODGING_WEIGHTS)
+    if not info["exists"]:
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                f"未找到 E5 倒伏模型权重：{DEFAULT_LODGING_WEIGHTS}。权重不入库，"
+                "请确认本机实验产物存在，或用环境变量 WHEAT_LODGING_MODEL_PATH 指定路径。"
+            ),
+        )
+
+    data = await file.read()
+    if not data:
+        raise HTTPException(status_code=400, detail="上传文件为空")
+
+    try:
+        import cv2
+        import numpy as np
+    except ImportError as exc:  # pragma: no cover
+        raise HTTPException(
+            status_code=503,
+            detail=f"缺少图像解码依赖：{exc}，请执行 pip install -r vision/requirements.txt",
+        ) from exc
+
+    image = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
+    if image is None:
+        raise HTTPException(status_code=400, detail="无法解码图像，请上传 JPG / PNG / TIFF 等常见图片格式")
+    height, width = image.shape[:2]
+
+    classifier = _get_lodging_classifier(DEFAULT_LODGING_WEIGHTS)
+    started = time.perf_counter()
+    try:
+        result = classifier.predict(image)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ImportError as exc:
+        raise HTTPException(status_code=503, detail=f"缺少推理依赖：{exc}") from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    elapsed_ms = (time.perf_counter() - started) * 1000.0
+    meta = _lodging_meta()
+
+    return LodgingDetectResponse(
+        model_version=str(meta.get("model_version", LODGING_MODEL_VERSION)),
+        weights_sha256=str(info["sha256"] or ""),
+        image_width=int(width),
+        image_height=int(height),
+        grid_rows=int(meta.get("grid_rows", DEFAULT_GRID_ROWS)),  # type: ignore[arg-type]
+        grid_cols=int(meta.get("grid_cols", DEFAULT_GRID_COLS)),  # type: ignore[arg-type]
+        lodging_rate=result.lodging_rate,
+        level=result.level,
+        confidence=result.confidence,
+        probabilities=result.probabilities,
+        tiles=[
+            LodgingTileResponse(
+                tile_index=t.tile_index,
+                row=t.row,
+                col=t.col,
+                bbox=[round(v, 2) for v in t.bbox],
+                predicted_class=t.predicted_class,
+                confidence=t.confidence,
+                probabilities=t.probabilities,
+            )
+            for t in result.tiles
+        ],
+        elapsed_ms=round(elapsed_ms, 1),
+        scope_note=LODGING_SCOPE_NOTE,
     )
