@@ -2,6 +2,7 @@
 
 > 毕业设计项目 · 工程骨架 v0.1.0
 > 题目状态：2026-12-31 题目审核修订，审核老师已确认修订后题目与功能范围。本仓库按修订后口径推进；历史实验、页面、接口与权重全部保留，并按下表标注“已撤下 / 已降级”，不列入修订后功能表。
+> 训练口径补充（2026-12-31）：审核老师要求主模型与对照模型均训练 **120 轮以上**，并允许使用 GPU；正式主线为 GPU 120 轮、同数据 / 同划分 / 同评估协议的两组训练，原 E1 8 轮 CPU 结果保留为历史预实验，不作为最终主结果。
 
 面向基层农技人员与种植大户的**地块级麦穗检测计数与穗密度分析工具**：输入一张带标定物的俯拍图，输出麦穗检测计数、每平方米穗数、样点代表性检查结果，以及按田块 / 品种 / 生育期组织的穗密度对比与趋势图，把人工“下田半小时”的取样计数降到“拍照十秒”。
 
@@ -61,8 +62,8 @@ wheat-yield-system/
 | 服务端 | `server/` | **已联调（本地 MySQL）** | 现有接口：`/api/health`、注册 / 登录 / me、`GET/POST /api/varieties`、`GET/POST/PATCH/DELETE /api/plots`、`GET /api/plots/:id`、`POST /api/detections`、`GET /api/plots/:id/detections`、`GET /api/plots/:id/trend`、`GET/POST /api/plots/:id/yield-estimates`（已撤下暂留）、苗期叶尖与倒伏查勘接口（已降级保留）；已在本地 MySQL 8 完成迁移（`server/prisma/migrations/`）与 seed（13 个品种），并经 curl 与浏览器全链路验证；`server/.env` 不入库 |
 | 前端页面 | `frontend/` | **主体可用（待按修订调整）** | 现有 9 个路由统一外壳；`/login`、`/plots`、`/capture`、`/detection`、`/yield`（暂留不动）、`/seedling`（C1，已降级）、`/trend`、`/lodging`（E5，已降级）均已接入真实接口；修订后导航撤下 `/lodging`、`/seedling`（路由保留）、趋势页移除叶尖系列、增加样点 / 代表性 / 密度对比 / 设置页面，尚未实施 |
 | 修订新增：样点管理、代表性检查、穗密度对比、系统设置（R3 / R6 / R7 / R8） | `server/` + `frontend/` + `scripts/` | **待实施** | 数据模型、接口、页面、初始化与重置按修订计划推进；当前尚未写入代码，不提前标为可用 |
-| YOLOv8 检测模型（模型层 R2 / E1） | `vision/wheat_vision/detector.py` | **E1 已训练并接入 `/detect`** | GWHD 2021 单类 YOLO：实测 6512 图 / 275,371 框，全部 1024×1024；yolov8n / 640 / CPU 跨域基线 E1 已完成 8/8 轮（2026-12-30，`best.pt` 为第 8 轮，训练内 val mAP@0.5 0.88975、mAP@0.5:0.95 0.47914）；8 轮为 CPU 预算截断，不声明收敛。跨域 test 计数误差、检测指标见 [`experiments/E1-cross-domain/README.md`](experiments/E1-cross-domain/README.md)，数据版本与解释边界见 [`docs/05-数据质量与口径说明.md`](docs/05-数据质量与口径说明.md)。权重不入库，`/detect` 按 `WHEAT_MODEL_PATH`（默认 D 盘 E1 `best.pt`）读取并校验 SHA-256 |
-| 对照模型（模型层 R2 / E6） | `experiments/E6-compare/` | **待执行** | 按修订方案另建实验目录：与 E1 同数据 v1、同划分、同 `imgsz=640 / batch=8 / epochs=8 / seed=42 / CPU`，首选 YOLO11n（预检确认 `ultralytics==8.4.265` 可加载、权重来源与 SHA-256）；产出 mAP、MAE、RMSE、密度分档误差与耗时对照表；尚未开训，无结果 |
+| YOLOv8 检测模型（模型层 R2 / E1） | `vision/wheat_vision/detector.py` | **8 轮 CPU 预实验已训练；正式 120 轮 GPU 待执行** | GWHD 2021 单类 YOLO：实测 6512 图 / 275,371 框，全部 1024×1024；yolov8n / 640 / CPU 预实验 E1 已完成 8/8 轮（2026-12-30，`best.pt` 为第 8 轮，训练内 val mAP@0.5 0.88975、mAP@0.5:0.95 0.47914）；按老师新要求，8 轮仅作历史预实验、不声明收敛，正式主实验须在 GPU 上训练 120 轮并写入 `experiments/E1-main-120/`。预实验 test 计数误差、检测指标见 [`experiments/E1-cross-domain/README.md`](experiments/E1-cross-domain/README.md)，数据版本与解释边界见 [`docs/05-数据质量与口径说明.md`](docs/05-数据质量与口径说明.md)。权重不入库，`/detect` 按 `WHEAT_MODEL_PATH`（默认 D 盘 E1 预实验 `best.pt`）读取并校验 SHA-256；正式 120 轮权重完成后替换并重新记录 SHA-256 |
+| 对照模型（模型层 R2 / E6） | `experiments/E6-compare/` | **待执行（GPU 120 轮）** | 按修订方案与老师补充要求：与 YOLOv8n 同数据 v1、同划分、同 GPU 硬件环境、同 `imgsz=640 / batch=8 / epochs=120 / seed=42`、同评估协议；首选 YOLO11n（目标 GPU 环境预检确认 `ultralytics==8.4.265` 可加载、权重来源与 SHA-256）；产出 mAP、MAE、RMSE、密度分档误差与耗时对照表；尚未开训，无结果 |
 | 登录注册与角色（基础支撑） | `server/` + `frontend/` | **可用** | bcrypt 密码哈希 + JWT 令牌（7 天）；公开注册默认 `FARMER`，禁止自提权；未登录访问业务接口 401；`FARMER` 仅本人地块读写，`AGRI_STAFF` 全部地块可读 / 本人地块可写，`ADMIN` 全部读写 + 品种新增；管理员账号由 `npm run seed:admin` 创建并自动接收历史无归属地块 |
 | C1 苗期叶尖计数原型 | `vision/` + `server/` + `frontend/` | **已降级，不列入修订后功能表** | 代码、路由、页面、权重与实验证据全部保留，导航撤下；数据 LeafTip-RN 公开测试集 16 张（12 训练 / 4 验证，CC0）；口径为“苗期叶尖数（个/m²）”，不等同基本苗株数、不进入估产公式。详见 [`experiments/C1-leaf-tip/README.md`](experiments/C1-leaf-tip/README.md) |
 | E5 倒伏评估原型 | `vision/` + `server/` + `frontend/` | **已降级，不列入修订后功能表** | 代码、路由、页面、权重与实验证据全部保留，导航撤下；数据 Zenodo 3952422（CC BY 4.0）300/1248 张分层抽样；测试集 46 张准确率 0.7391、macro-F1 0.7181、Kappa 0.6459、倒伏率 MAE 16.48 个百分点；倒伏率为等级-经验面积映射估算，不是像素级实测，不替代保险查勘结论。详见 [`experiments/E5-lodging/README.md`](experiments/E5-lodging/README.md) |
@@ -157,15 +158,16 @@ npm run build    # 类型检查 + 生产构建
 ## 修订后工作路线（2026-12-31 起）
 
 - [x] 文档口径：`docs/01` 按修订后功能重写，`docs/04` 增补 E6、RMSE 与密度分档，`README` 状态与模块表同步；申报材料与论文暂不动
-- [ ] 数据体检补全：只读补充 GT 重叠框、漏标候选、`< 16 px` 过小目标与 v1 / v2 取舍建议
-- [ ] 指标补算：基于 E1 逐图 CSV 补算 val / test RMSE 与密度分档误差，不改现有 `metrics.json`
-- [ ] 对照模型 E6：预检选型后按同数据、同划分、同 8 轮 CPU 预算训练并评估，产出对照表
+- [x] 口径补充（2026-12-31 老师确认）：主模型与对照模型均改为 **GPU、120 轮**；原 E1 8 轮 CPU 降为历史预实验
+- [ ] 数据体检补全：只读补充 GT 重叠框、过小目标与 v1 / v2 取舍建议；漏标候选改用正式 120 轮模型在 val / test 预测后生成
+- [ ] 指标补算：基于正式 120 轮逐图 CSV 补算 val / test RMSE 与密度分档误差，不改现有 `metrics.json`
+- [ ] 正式 120 轮实验（GPU）：YOLOv8n 主线（`E1-main-120`）与对照模型 YOLO11n（`E6-compare`）同数据、同划分、同预算训练并评估，产出对照表
 - [ ] 数据模型与接口：样点管理、代表性检查、穗密度对比、系统设置、示例数据与清空 / 重置接口
 - [ ] 前端：导航撤下 `/lodging`、`/seedling`（路由保留），趋势页只留 SPIKE，新增样点 / 代表性 / 密度对比 / 设置页面；`/yield` 不动
 - [ ] 首次初始化与重置：本地 setup 脚本、三套权重校验、`/api/health` 组件自检、重置接口自动化测试
 - [ ] 材料统一更新（M7）：按已确认的新题目统一论文、申报材料与全量文档口径，`/yield` 是否改“理论产量试算”按另行安排
 
-> 当前进度：仅完成文档口径（M0）；M1–M6 尚未开始，样点管理、系统设置等新功能在当前运行版本中尚不存在。
+> 当前进度：完成文档口径与 120 轮 GPU 口径补充（M0）；M1–M6 尚未开始，样点管理、系统设置等新功能在当前运行版本中尚不存在；正式 120 轮实验待 GPU 环境开机后执行。
 
 ## 数据与合规
 
