@@ -3,15 +3,14 @@ import { z } from 'zod';
 
 import { authenticate } from '../auth.js';
 import { findAccessiblePlot } from '../lib/access.js';
+import { GROWTH_STAGE_LABELS } from '../lib/density.js';
 import { prisma } from '../lib/prisma.js';
 
-// M6：多期长势对比。按地块聚合 SPIKE（灌浆期麦穗）与 SEEDLING（苗期叶尖计数）两类采集记录，
-// 每期给出密度（每平方米个数/穗数）与计数明细；不生成任何虚构数据。
-// 口径：SEEDLING 记录为“苗期叶尖数（个/m²）”，源自 seedling_records.leafTipsPerM2，不等同基本苗株数。
+// 修订版 M5：多期穗密度对比。按地块聚合 SPIKE（麦穗检测）记录，每期给出穗密度与计数明细。
+// 口径：穗密度（穗/m²）= 采用计数（优先人工修正 correctedCount，否则模型 detectedCount）÷ 覆盖面积 coverageAreaM2。
+// 日期优先 shootingDate，未填写时回退 capturedAt；历史未标注生育期的记录照常展示。
 // 权限：FARMER 仅本人地块；AGRI_STAFF 与 ADMIN 可读全部地块。
 const idParam = z.object({ id: z.coerce.number().int().positive() });
-
-type PerM2Basis = 'LEAF_TIP' | 'RECORDED_SEEDLING' | 'COUNT_DIV_AREA';
 
 export async function trendRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', authenticate);
@@ -25,48 +24,44 @@ export async function trendRoutes(app: FastifyInstance): Promise<void> {
     const plot = access.plot;
 
     const captures = await prisma.capture.findMany({
-      where: { plotId: id, type: { in: ['SPIKE', 'SEEDLING'] } },
-      include: { detection: true, seedlingRecord: true },
-      orderBy: { capturedAt: 'asc' },
+      where: { plotId: id, type: 'SPIKE' },
+      include: { detection: true, samplePoint: true },
+      orderBy: [{ capturedAt: 'asc' }, { id: 'asc' }],
     });
 
-    const points = captures.map((capture) => {
-      const seedling = capture.seedlingRecord;
-      const corrected = capture.detection
-        ? (capture.detection.correctedCount ?? capture.detection.detectedCount)
-        : seedling?.correctedCount ?? null;
-      const area = capture.coverageAreaM2 ?? null;
-      let perM2: number | null = null;
-      let perM2Basis: PerM2Basis | null = null;
-      if (capture.type === 'SEEDLING' && seedling) {
-        if (seedling.leafTipsPerM2 != null) {
-          perM2 = seedling.leafTipsPerM2;
-          perM2Basis = 'LEAF_TIP';
-        } else if (seedling.plantsPerM2 != null) {
-          // 兼容 C1 之前的历史记录（旧字段），新记录不会走这里。
-          perM2 = seedling.plantsPerM2;
-          perM2Basis = 'RECORDED_SEEDLING';
-        }
-      } else if (corrected != null && area != null && area > 0) {
-        perM2 = corrected / area;
-        perM2Basis = 'COUNT_DIV_AREA';
-      }
-      return {
-        captureId: capture.id,
-        type: capture.type,
-        label: capture.type === 'SEEDLING' ? '苗期叶尖' : '灌浆期麦穗',
-        capturedAt: capture.capturedAt.toISOString(),
-        modelVersion: capture.detection?.modelVersion ?? seedling?.modelVersion ?? null,
-        detectedCount: capture.detection?.detectedCount ?? seedling?.rawCount ?? null,
-        correctedCount: corrected,
-        coverageAreaM2: area,
-        perM2: perM2 == null ? null : Math.round(perM2 * 100) / 100,
-        perM2Basis,
-        meanConfidence: capture.detection?.meanConfidence ?? seedling?.meanConfidence ?? null,
-        seedlingGrade: seedling?.seedlingGrade ?? null,
-        countBasis: capture.type === 'SEEDLING' ? 'LEAF_TIP' : 'SPIKE',
-      };
-    });
+    const points = captures
+      .map((capture) => {
+        const detection = capture.detection;
+        const corrected = detection ? (detection.correctedCount ?? detection.detectedCount) : null;
+        const area = capture.coverageAreaM2 ?? null;
+        const perM2 = corrected != null && area != null && area > 0 ? corrected / area : null;
+        const effectiveDate = capture.shootingDate ?? capture.capturedAt;
+        return {
+          captureId: capture.id,
+          type: 'SPIKE' as const,
+          label: capture.growthStage ? GROWTH_STAGE_LABELS[capture.growthStage] : '未标注生育期',
+          capturedAt: capture.capturedAt.toISOString(),
+          shootingDate: capture.shootingDate ? capture.shootingDate.toISOString() : null,
+          effectiveDate: effectiveDate.toISOString(),
+          growthStage: capture.growthStage,
+          samplePointId: capture.samplePointId,
+          samplePointCode: capture.samplePoint?.code ?? null,
+          isDemo: capture.isDemo,
+          modelVersion: detection?.modelVersion ?? null,
+          detectedCount: detection?.detectedCount ?? null,
+          correctedCount: corrected,
+          coverageAreaM2: area,
+          perM2: perM2 == null ? null : Math.round(perM2 * 100) / 100,
+          perM2Basis: perM2 == null ? null : ('COUNT_DIV_AREA' as const),
+          meanConfidence: detection?.meanConfidence ?? null,
+          confThreshold: detection?.confThreshold ?? null,
+          iouThreshold: detection?.iouThreshold ?? null,
+        };
+      })
+      .sort((a, b) => {
+        if (a.effectiveDate !== b.effectiveDate) return a.effectiveDate < b.effectiveDate ? -1 : 1;
+        return a.captureId - b.captureId;
+      });
 
     return {
       plot: {
@@ -74,9 +69,10 @@ export async function trendRoutes(app: FastifyInstance): Promise<void> {
         code: plot.code,
         name: plot.name,
         areaMu: plot.areaMu,
+        isDemo: plot.isDemo,
         variety: plot.variety ? { id: plot.variety.id, name: plot.variety.name } : null,
       },
-      countBasisNote: 'SEEDLING 为苗期叶尖计数（个/m²），SPIKE 为灌浆期麦穗计数（穗/m²），两类指标口径不同。',
+      countBasisNote: '仅统计 SPIKE 麦穗检测记录（type=SPIKE），穗密度单位为 穗/m²；苗期叶尖计数（C1）已降级，不纳入本趋势。',
       points,
     };
   });
