@@ -1,0 +1,154 @@
+{
+  "schema": "gpu120-preflight-v1",
+  "checked_at": "2026-12-31T17:51:03+08:00",
+  "script": {
+    "path": "C:\\Users\\Alan worker\\WorkBuddy\\小麦产量预估毕设\\wheat-yield-system\\experiments\\gpu120\\scripts\\preflight_gpu.py",
+    "sha256": "42038dd208253eb97f80d0eeac931361e445fa960a322959b907f4697fed79a4"
+  },
+  "model_key": "yolo11n",
+  "cuda_check_skipped": true,
+  "environment": {
+    "recorded_at": "2026-12-31T17:51:21+08:00",
+    "python": "3.14.6",
+    "python_executable": "D:\\dev\\sdk\\anaconda3\\python.exe",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "torch": "2.15.0+cpu",
+    "torch_cuda_version": null,
+    "torch_cuda_available": false,
+    "torch_cuda_device_count": 0,
+    "ultralytics": "8.4.265",
+    "ultralytics_expected": "8.4.265",
+    "cuda_visible_devices": null,
+    "cpu_count": 18,
+    "nvidia_smi_query": {
+      "cmd": [
+        "nvidia-smi",
+        "--query-gpu=name,memory.total,driver_version,compute_cap",
+        "--format=csv,noheader"
+      ],
+      "returncode": null,
+      "stdout": "",
+      "stderr": "FileNotFoundError: [WinError 2] 系统找不到指定的文件。"
+    },
+    "nvidia_smi_gpus": {
+      "cmd": [
+        "nvidia-smi",
+        "-L"
+      ],
+      "returncode": null,
+      "stdout": "",
+      "stderr": "FileNotFoundError: [WinError 2] 系统找不到指定的文件。"
+    },
+    "pandas": "3.0.3"
+  },
+  "cuda_note": "CUDA check skipped for local dry-run only.",
+  "dataset": {
+    "root": "D:\\datasets\\wheat\\gwhd2021_yolo",
+    "splits": {
+      "train": {
+        "images": 3655,
+        "labels": 3655,
+        "boxes": 163651,
+        "empty_labels": 50,
+        "malformed_lines": 0,
+        "non_class0_lines": 0,
+        "only_images": 0,
+        "only_labels": 0,
+        "expected": {
+          "images": 3655,
+          "boxes": 163651,
+          "empty": 50
+        },
+        "matches_expected": true
+      },
+      "val": {
+        "images": 1476,
+        "labels": 1476,
+        "boxes": 44347,
+        "empty_labels": 28,
+        "malformed_lines": 0,
+        "non_class0_lines": 0,
+        "only_images": 0,
+        "only_labels": 0,
+        "expected": {
+          "images": 1476,
+          "boxes": 44347,
+          "empty": 28
+        },
+        "matches_expected": true
+      },
+      "test": {
+        "images": 1381,
+        "labels": 1381,
+        "boxes": 67373,
+        "empty_labels": 47,
+        "malformed_lines": 0,
+        "non_class0_lines": 0,
+        "only_images": 0,
+        "only_labels": 0,
+        "expected": {
+          "images": 1381,
+          "boxes": 67373,
+          "empty": 47
+        },
+        "matches_expected": true
+      }
+    },
+    "totals": {
+      "images": 6512,
+      "labels": 6512,
+      "boxes": 275371,
+      "empty_labels": 125,
+      "matches_expected": true
+    },
+    "matches_expected_v1": true
+  },
+  "data_yaml": {
+    "path": "C:\\Temp\\wheat-local-data.yaml",
+    "exists": true,
+    "sha256": "7758c3898338f0bbc122cfe7d1382c8eb5d7b6be23644c4d8e452719f80e8352",
+    "content": "path: D:/datasets/wheat/gwhd2021_yolo\ntrain: images/train\nval: images/val\ntest: images/test\nnc: 1\nnames:\n  0: wheat_head\n",
+    "path_field": "D:/datasets/wheat/gwhd2021_yolo",
+    "path_field_exists": true,
+    "path_field_matches_dataset_root": true,
+    "has_three_splits": true,
+    "nc_is_1": true,
+    "has_wheat_head_name": true
+  },
+  "weights": {
+    "model_key": "yolo11n",
+    "path": "C:\\Users\\Alan worker\\WorkBuddy\\小麦产量预估毕设\\wheat-data\\gpu120-upload\\weights\\yolo11n.pt",
+    "exists": true,
+    "size_bytes": 5613764,
+    "expected_size_bytes": 5613764,
+    "sha256": "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1",
+    "expected_sha256": "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1",
+    "size_ok": true,
+    "sha256_ok": true,
+    "source": "https://hf-mirror.com/Ultralytics/YOLO11/resolve/main/yolo11n.pt",
+    "source_note": "Ultralytics official HF model repo; downloaded 2026-12-31, size and X-Linked-Etag verified."
+  },
+  "model_load": {
+    "ok": true,
+    "task": "detect",
+    "parameter_count": 2624080,
+    "pretrained_class_count": 80,
+    "model_yaml": "yolo11n.yaml",
+    "error": null
+  },
+  "disk_free_gib_at_experiment_dir": 20.09,
+  "checks": {
+    "ultralytics_version_is_8_4_265": true,
+    "cuda_available": true,
+    "dataset_matches_v1_expected": true,
+    "data_yaml_valid": true,
+    "weights_present": true,
+    "weights_size_ok": true,
+    "weights_sha256_ok": true,
+    "model_loads": true,
+    "disk_free_ge_5_gib": true
+  },
+  "ok": true,
+  "selected_compare_candidate": "YOLO11n",
+  "yolo11n_decision_note": "If ok=true, YOLO11n is the E6 first-choice contrast model; fall back to YOLOv10n/YOLOv5n only if preflight fails."
+}
