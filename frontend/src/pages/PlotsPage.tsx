@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { useAuth } from '../components/AuthProvider';
 import PlotForm from '../components/PlotForm';
 import { Badge, Card, PageHeader } from '../components/ui';
 import { ApiError, createPlot, deletePlot, fetchPlots, fetchVarieties, updatePlot } from '../lib/api';
@@ -23,6 +24,8 @@ function describeError(error: unknown): { message: string; statusCode?: number }
 }
 
 export default function PlotsPage() {
+  const { user } = useAuth();
+  const showOwnerColumn = user?.role !== 'FARMER';
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const [search, setSearch] = useState('');
   const [varietyFilter, setVarietyFilter] = useState('');
@@ -56,7 +59,7 @@ export default function PlotsPage() {
         return false;
       }
       if (!keyword) return true;
-      const haystack = [plot.code, plot.name, plot.location ?? '', plot.variety?.name ?? '']
+      const haystack = [plot.code, plot.name, plot.location ?? '', plot.variety?.name ?? '', plot.owner?.username ?? '']
         .join(' ')
         .toLowerCase();
       return haystack.includes(keyword);
@@ -100,7 +103,7 @@ export default function PlotsPage() {
     } catch (error) {
       const { message, statusCode } = describeError(error);
       if (error instanceof ApiError && statusCode === 409) {
-        setFormError('保存失败：地块编号已存在（唯一约束冲突 409），请更换编号。');
+        setFormError('保存失败：当前账号下已存在相同的地块编号（409），请更换编号。');
       } else {
         setFormError(`保存失败：${message}${statusCode ? `（HTTP ${statusCode}）` : ''}`);
       }
@@ -127,7 +130,7 @@ export default function PlotsPage() {
       <PageHeader
         eyebrow="M1 · 地块建档与品种参数"
         title="地块建档与品种参数"
-        lead="登记地块编号、面积、位置、品种与播期；品种参数从服务端 /api/varieties 读取。所有业务接口均需登录：农户仅能查看和维护本人地块，农技人员可查看全部地块，管理员可管理全部地块。页面直接调用 Fastify + Prisma 接口，不做本地假数据兜底。"
+        lead="登记地块编号、面积、位置、品种与播期；品种参数从服务端 /api/varieties 读取。地块编号在同一账号内唯一，不同账号可使用相同编号。所有业务接口均需登录：农户仅能查看和维护本人地块，农技人员可查看全部地块，管理员可管理全部地块。页面直接调用 Fastify + Prisma 接口，不做本地假数据兜底。"
         badge={<Badge tone="done">已联调 · 可增删改查</Badge>}
       />
 
@@ -240,6 +243,7 @@ export default function PlotsPage() {
                   <thead>
                     <tr>
                       <th>地块编号</th>
+                      {showOwnerColumn ? <th>所属账号</th> : null}
                       <th>名称</th>
                       <th>面积（亩）</th>
                       <th>位置</th>
@@ -252,6 +256,7 @@ export default function PlotsPage() {
                     {filteredPlots.map((plot) => (
                       <tr key={plot.id}>
                         <td>{plot.code}</td>
+                        {showOwnerColumn ? <td>{plot.owner?.username ?? '—'}</td> : null}
                         <td>{plot.name}</td>
                         <td>{plot.areaMu}</td>
                         <td>{plot.location || '—'}</td>

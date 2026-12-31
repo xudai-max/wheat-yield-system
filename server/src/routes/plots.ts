@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 
 import { authenticate } from '../auth.js';
@@ -42,11 +43,18 @@ export async function plotRoutes(app: FastifyInstance): Promise<void> {
   app.post('/plots', async (request, reply) => {
     const data = plotInput.parse(request.body);
     const user = request.authUser!;
-    const plot = await prisma.plot.create({
-      data: { ...data, ownerId: user.id },
-      include: plotInclude,
-    });
-    return reply.code(201).send(plot);
+    try {
+      const plot = await prisma.plot.create({
+        data: { ...data, ownerId: user.id },
+        include: plotInclude,
+      });
+      return reply.code(201).send(plot);
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        return reply.code(409).send({ error: '当前账号下已存在相同的地块编号，请更换编号' });
+      }
+      throw error;
+    }
   });
 
   app.patch('/plots/:id', async (request, reply) => {
@@ -56,11 +64,18 @@ export async function plotRoutes(app: FastifyInstance): Promise<void> {
     if (!result.plot) {
       return reply.code(result.status).send({ error: result.error });
     }
-    return prisma.plot.update({
-      where: { id },
-      data,
-      include: plotInclude,
-    });
+    try {
+      return await prisma.plot.update({
+        where: { id },
+        data,
+        include: plotInclude,
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        return reply.code(409).send({ error: '当前账号下已存在相同的地块编号，请更换编号' });
+      }
+      throw error;
+    }
   });
 
   app.delete('/plots/:id', async (request, reply) => {

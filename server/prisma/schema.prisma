@@ -66,7 +66,7 @@ model Variety {
 // M1：地块建档
 model Plot {
   id         Int       @id @default(autoincrement())
-  code       String    @unique // 地块编号
+  code       String // 地块编号（同一 ownerId 下唯一，不同账号可重复使用）
   name       String
   areaMu     Float // 面积（亩）
   location   String? // 位置描述
@@ -84,6 +84,7 @@ model Plot {
   yieldEstimates  YieldEstimateRecord[]
   lodgingReports  LodgingReport[]
 
+  @@unique([ownerId, code])
   @@index([ownerId])
   @@map("plots")
 }

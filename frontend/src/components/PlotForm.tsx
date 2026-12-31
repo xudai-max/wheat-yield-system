@@ -112,7 +112,7 @@ export default function PlotForm({
               onChange={(e) => setField('code')(e.target.value)}
               aria-invalid={Boolean(errors.code)}
             />
-            {errors.code ? <small className="field-error">{errors.code}</small> : <small>唯一编号，重复会被服务端拒绝（409）</small>}
+            {errors.code ? <small className="field-error">{errors.code}</small> : <small>同一账号内唯一，不同账号可重复使用；重复会被服务端拒绝（409）</small>}
           </label>
 
           <label className="field">
