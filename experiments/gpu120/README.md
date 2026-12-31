@@ -69,7 +69,7 @@ experiments/E6-compare/        # 对照模型结果（首选 YOLO11n）
 
 ## 4. AutoDL 开机后步骤（从登录到产出）
 
-1. **上传与解压**（可在开机前通过 JupyterLab 上传；若用 `scp`，端口与地址以实例页为准）：
+1. **上传与解压**（可在开机前上传；将 7 个 zip 放到实例的 `/root/autodl-tmp/` 下，若用 JupyterLab 位于子目录或 `scp` 端口/地址不同，先 `cd` 到 zip 所在目录或按实例页信息替换路径）：
    ```bash
    mkdir -p /root/autodl-tmp/wheat-data
    cd /root/autodl-tmp
