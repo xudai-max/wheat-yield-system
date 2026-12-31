@@ -57,3 +57,12 @@ $ git -C <实际仓库> status --short
 - 上面第 50 行的“越界或零面积框 0”只对**归一化数值**（`cx/cy/w/h` 均在 `[0,1]`）成立，不代表像素外接矩形不越界。按像素坐标 `x1=(cx−w/2)·W …` 复核，实测 **19 个越界框 / 5 张 test 图**（超出 1–46 px，train/val 为 0，根因是旧版 `prepare_gwhd2021.py` 分别 clamp `cx/cy` 与 `w/h`）；另有 **3 个超小框 / 2 张 test 图**（1×3、40×1、1×30 px）、**1 对 test 重复图**（MD5 `2b0001a1…`：`12906c…` 标 0 框、`d747d8…` 标 1 框）与 **125 张空标注图**（train 50 / val 28 / test 47）。历史快照质量汇总的 23 条警告 = 19 `out_of_bounds` + 3 `too_small` + 1 `duplicate`。
 - 只读复核脚本与结果：[`audit_data_quality.py`](audit_data_quality.py)、[`data-quality-audit.json`](data-quality-audit.json)、[`data-quality-audit.md`](data-quality-audit.md)。旧 `dataset-audit.json` 未修改，其基础计数仍有效。
 - 统一口径、E1 解释边界与数据变更红线见 [`../../docs/05-数据质量与口径说明.md`](../../docs/05-数据质量与口径说明.md)。当前数据为未清洗版本 `gwhd2021@2366b6be2328`。
+
+## 2026-12-31 标签侧体检 v2（M1，只读，不加载模型）
+
+- 入口脚本：[`audit_data_quality_v2.py`](audit_data_quality_v2.py)；产物：[`data-quality-audit-v2.json`](data-quality-audit-v2.json)、[`data-quality-audit-v2.md`](data-quality-audit-v2.md)、[`gt-overlap-pairs-iou05.csv`](gt-overlap-pairs-iou05.csv)、[`too-small-boxes-16px.csv`](too-small-boxes-16px.csv)。
+- 口径：GT 两两重叠 IoU>0.5 的对数与涉及图数（按 split）；短边 `<16 px` 的过小目标（与 v1 的 3 个 `<2 px` 交叉核对）；全流程只读，运行前后 `.cache` 均为 0、`data.yaml` 哈希未变。
+- 结果：重叠 551 对 / 442 图（train 369/288、val 76/60、test 106/94）；短边 `<16 px` 2186 框 / 909 图（train 263/157、val 73/47、test 1850/705），旧 `<2 px` 3 框。仅提示，不自动清洗、不改数据集。
+- 漏标候选脚本已准备：[`find_missed_label_candidates.py`](find_missed_label_candidates.py)（`conf=0.5`、`max IoU<0.05`、每 split 数量 + 前 20 例、全量 CSV，输出仅为候选需人工复核）。**待正式 120 轮 GPU 模型 `experiments/E1-main-120/` 产出 `best.pt` 后执行**；8 轮 CPU 预实验权重不用于最终漏标结论。
+- v1/v2 取舍：v1 继续作为正式训练主口径，v2 仅候选，M1 不重训、不切换。
+
