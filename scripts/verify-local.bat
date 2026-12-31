@@ -1,3 +1,6 @@
 @echo off
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0verify-local.ps1"
-if errorlevel 1 pause
+set "EXIT_CODE=%ERRORLEVEL%"
+echo.
+pause
+exit /b %EXIT_CODE%
