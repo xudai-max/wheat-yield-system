@@ -152,23 +152,24 @@ export default function CapturePage() {
     navigate('/detection');
   };
 
-  const calibrationBadge =
-    calibration.status === 'ok' ? (
-      <Badge tone="done">标定成功 · 面积已算出</Badge>
-    ) : calibration.status === 'calling' ? (
-      <Badge tone="partial">正在调用 /api/v1/calibrate…</Badge>
-    ) : calibration.status === 'error' ? (
-      <Badge tone="danger">标定失败 · 已阻断</Badge>
-    ) : (
-      <Badge tone="pending">未标定 · 已阻断</Badge>
-    );
+  const calibrationBadge = calibration.status === 'ok' ? (
+    <Badge tone="done">标定成功 · 面积已算出</Badge>
+  ) : calibration.status === 'calling' ? (
+    <Badge tone="partial">正在调用 /api/v1/calibrate…</Badge>
+  ) : calibration.status === 'error' ? (
+    <Badge tone="danger">标定失败 · 请调整角点</Badge>
+  ) : !image ? (
+    <Badge tone="pending">等待上传俯拍图</Badge>
+  ) : (
+    <Badge tone="pending">待完成标定 · 已标记 {corners.length} / 4</Badge>
+  );
 
   return (
     <section className="module-page">
       <PageHeader
         eyebrow="M2 · 采集与标定"
         title="图像采集与标定"
-        lead="上传一张带 A4 标定物的俯拍图，在图片上依次点选 / 拖动标定物四个角点，由视觉服务 POST /api/v1/calibrate 求单应矩阵并返回画面覆盖的实际面积 S（m²）。标定未完成时不允许进入麦穗检测计数。"
+        lead="上传一张带 A4 标定物的俯拍图，在图片上依次点选 / 拖动标定物四个角点，由视觉服务 POST /api/v1/calibrate 求单应矩阵并返回画面覆盖的实际面积 S（m²）。完成四角标定后即可进入麦穗检测计数。"
         badge={
           <div className="header-badges">
             <Badge tone={health === 'online' ? 'done' : health === 'offline' ? 'danger' : 'pending'}>
@@ -267,7 +268,9 @@ export default function CapturePage() {
           <Card title="2. 标定结果" extra={<span className="card-extra-strong">POST /api/v1/calibrate</span>}>
             {calibration.status === 'idle' ? (
               <p className="state-panel" role="status">
-                尚未完成四角标记（{corners.length} / 4）。标定物未识别或角点不足时，不显示覆盖面积，并阻断进入下一步。
+                {image
+                  ? `已标记 ${corners.length} / 4 个角点，请继续点选 A4 纸其余角点；四个角点就绪后会自动计算覆盖面积 S。`
+                  : '尚未选择俯拍图，上传图片后点击 A4 纸四个角即可自动标定。'}
               </p>
             ) : null}
 
@@ -343,8 +346,12 @@ export default function CapturePage() {
                 已暂存到浏览器会话（sessionStorage），进入检测页后用于把穗数换算为每平方米穗数。
               </p>
             ) : (
-              <p className="block-hint" role="status">
-                ⛔ 标定物未识别或标定未完成：已阻断进入检测计数，避免无标定导致的面积换算错误。请先完成四角标记并等待视觉服务返回覆盖面积 S。
+              <p className="muted" role="status">
+                {!image
+                  ? '完成上传俯拍图与 A4 四角标定后，即可进入麦穗检测计数。'
+                  : calibration.status === 'error'
+                    ? '标定暂未成功，请调整角点或点击“重新计算”；标定成功后即可进入麦穗检测计数。'
+                    : `已标记 ${corners.length} / 4 个角点，完成四角标定后即可进入麦穗检测计数。`}
               </p>
             )}
             <div className="form-actions">
