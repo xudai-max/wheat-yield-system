@@ -32,6 +32,8 @@ export interface PlotOwner {
   role: AuthRole;
 }
 
+export type GrowthStage = 'HEADING' | 'FLOWERING' | 'FILLING' | 'MATURITY';
+
 export interface PlotRecord {
   id: number;
   code: string;
@@ -42,6 +44,7 @@ export interface PlotRecord {
   varietyId: number | null;
   ownerId: number | null;
   owner: PlotOwner | null;
+  isDemo: boolean;
   createdAt: string;
   updatedAt: string;
   variety: VarietyRecord | null;
@@ -182,6 +185,12 @@ export interface DetectionPayload {
   correctedCount?: number;
   meanConfidence?: number;
   boxes: [number, number, number, number, number][];
+  /** 修订版 M4：可选关联样点、实际拍摄日期、生育期与阈值快照；历史调用可不传 */
+  samplePointId?: number | null;
+  shootingDate?: string | null;
+  growthStage?: GrowthStage | null;
+  confThreshold?: number;
+  iouThreshold?: number;
 }
 
 export interface DetectionSaved {
@@ -193,6 +202,8 @@ export interface DetectionSaved {
     detectedCount: number;
     correctedCount: number | null;
     meanConfidence: number | null;
+    confThreshold: number | null;
+    iouThreshold: number | null;
     createdAt: string;
   };
 }
@@ -211,6 +222,13 @@ export interface PlotDetectionItem {
   detectedCount: number;
   correctedCount: number | null;
   meanConfidence: number | null;
+  confThreshold: number | null;
+  iouThreshold: number | null;
+  samplePointId: number | null;
+  samplePointCode: string | null;
+  shootingDate: string | null;
+  growthStage: GrowthStage | null;
+  isDemo: boolean;
   boxCount: number;
   detectionCreatedAt: string;
 }
@@ -234,6 +252,241 @@ export function fetchPlotDetections(plotId: number): Promise<PlotDetectionsRespo
 /** 保存检测记录（服务端事务写入 captures + detection_results；图像二进制不落库）。 */
 export function createDetectionRecord(payload: DetectionPayload): Promise<DetectionSaved> {
   return request<DetectionSaved>('/detections', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+// ===== 修订版 M4：样点管理、样点代表性、系统设置、穗密度对比 =====
+
+export interface SamplePointRecord {
+  id: number;
+  plotId: number;
+  code: string;
+  locationDesc: string | null;
+  sampledAt: string | null;
+  isDemo: boolean;
+  createdAt: string;
+  updatedAt: string;
+  captureCount: number;
+}
+
+export interface SamplePointPayload {
+  code: string;
+  locationDesc?: string | null;
+  sampledAt?: string | null;
+}
+
+export function fetchPlotSamplePoints(plotId: number): Promise<SamplePointRecord[]> {
+  return request<SamplePointRecord[]>(`/plots/${plotId}/sample-points`);
+}
+
+export function createSamplePoint(plotId: number, payload: SamplePointPayload): Promise<SamplePointRecord> {
+  return request<SamplePointRecord>(`/plots/${plotId}/sample-points`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateSamplePoint(
+  samplePointId: number,
+  payload: Partial<SamplePointPayload>,
+): Promise<SamplePointRecord> {
+  return request<SamplePointRecord>(`/sample-points/${samplePointId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteSamplePoint(samplePointId: number): Promise<void> {
+  return request<void>(`/sample-points/${samplePointId}`, { method: 'DELETE' });
+}
+
+export interface SettingsRecord {
+  confThreshold: number;
+  iouThreshold: number;
+  calibrationWidthMm: number;
+  calibrationHeightMm: number;
+  cvThresholdPercent: number;
+  updatedAt: string;
+  defaults: SettingsValues;
+}
+
+export interface SettingsValues {
+  confThreshold: number;
+  iouThreshold: number;
+  calibrationWidthMm: number;
+  calibrationHeightMm: number;
+  cvThresholdPercent: number;
+}
+
+export function fetchSettings(): Promise<SettingsRecord> {
+  return request<SettingsRecord>('/settings');
+}
+
+export function updateSettings(payload: SettingsValues): Promise<SettingsRecord> {
+  return request<SettingsRecord>('/settings', { method: 'PUT', body: JSON.stringify(payload) });
+}
+
+export function resetDefaultSettings(): Promise<SettingsRecord> {
+  return request<SettingsRecord>('/settings/reset-defaults', { method: 'POST' });
+}
+
+export interface ClearRecordsCounts {
+  plots: number;
+  samplePoints: number;
+  captures: number;
+  detectionResults: number;
+  seedlingRecords: number;
+  yieldEstimates: number;
+  lodgingReports: number;
+}
+
+export interface ClearRecordsResponse {
+  cleared: boolean;
+  preview: boolean;
+  requiredConfirmText: string;
+  counts: ClearRecordsCounts;
+}
+
+/** 清空业务记录：不传 confirm 为预览将删条数；传 confirm:"清空记录" 才真正删除当前用户业务记录。 */
+export function clearOwnRecords(payload: { confirm?: string; dryRun?: boolean } = {}): Promise<ClearRecordsResponse> {
+  return request<ClearRecordsResponse>('/settings/clear-records', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export interface RepresentativenessSample {
+  samplePointId: number;
+  samplePointCode: string;
+  captureId: number;
+  date: string;
+  dateKey: string;
+  count: number;
+  coverageAreaM2: number;
+  densityPerM2: number;
+  isDemo: boolean;
+}
+
+export interface RepresentativenessOutlier extends RepresentativenessSample {
+  leaveOneOutCvPercent: number | null;
+  cvDropPercent: number | null;
+}
+
+export interface RepresentativenessGroup {
+  growthStage: GrowthStage | null;
+  growthStageLabel: string;
+  n: number;
+  thresholdPercent: number;
+  status: 'INSUFFICIENT' | 'OK' | 'HIGH_VARIATION';
+  message: string | null;
+  meanDensityPerM2: number | null;
+  sampleStdDev: number | null;
+  cvPercent: number | null;
+  minDensityPerM2: number | null;
+  maxDensityPerM2: number | null;
+  outliers: RepresentativenessOutlier[];
+  samples: RepresentativenessSample[];
+  suggestion: string;
+}
+
+export interface PlotRepresentativenessResponse {
+  plot: {
+    id: number;
+    code: string;
+    name: string;
+    areaMu: number;
+    isDemo: boolean;
+    variety: { id: number; name: string } | null;
+  };
+  cvThresholdPercent: number;
+  groupBy: 'PLOT_GROWTH_STAGE';
+  observationCount: number;
+  rawValidCaptureCount: number;
+  groups: RepresentativenessGroup[];
+  notes: string[];
+}
+
+export function fetchPlotRepresentativeness(
+  plotId: number,
+  growthStage?: GrowthStage,
+): Promise<PlotRepresentativenessResponse> {
+  const query = growthStage ? `?growthStage=${growthStage}` : '';
+  return request<PlotRepresentativenessResponse>(`/plots/${plotId}/representativeness${query}`);
+}
+
+export type DensityGroupBy = 'PLOT' | 'VARIETY' | 'GROWTH_STAGE';
+
+export interface DensityComparePoint {
+  captureId: number;
+  samplePointId: number | null;
+  samplePointCode: string | null;
+  date: string;
+  dateKey: string;
+  count: number;
+  coverageAreaM2: number;
+  densityPerM2: number;
+  isDemo: boolean;
+}
+
+export interface DensityCompareGroup {
+  key: string;
+  label: string;
+  meta: {
+    plotId?: number;
+    varietyId?: number | null;
+    growthStage?: GrowthStage | null;
+  };
+  n: number;
+  meanDensityPerM2: number | null;
+  sampleStdDev: number | null;
+  cvPercent: number | null;
+  minDensityPerM2: number | null;
+  maxDensityPerM2: number | null;
+  points: DensityComparePoint[];
+}
+
+export interface DensityTrendSeries {
+  key: string;
+  label: string;
+  points: Array<{
+    date: string;
+    n: number;
+    meanDensityPerM2: number;
+    minDensityPerM2: number;
+    maxDensityPerM2: number;
+  }>;
+}
+
+export interface DensityCompareResponse {
+  groupBy: DensityGroupBy;
+  filters: {
+    plotId: number | null;
+    varietyId: number | null;
+    growthStage: GrowthStage | null;
+  };
+  cvThresholdPercent: number;
+  unit: string;
+  observationCount: number;
+  rawValidCaptureCount: number;
+  groups: DensityCompareGroup[];
+  trend: DensityTrendSeries[];
+  notes: string[];
+}
+
+export interface DensityCompareQuery {
+  groupBy?: DensityGroupBy;
+  plotId?: number;
+  varietyId?: number;
+  growthStage?: GrowthStage;
+}
+
+export function fetchDensityCompare(params: DensityCompareQuery = {}): Promise<DensityCompareResponse> {
+  const search = new URLSearchParams();
+  if (params.groupBy) search.set('groupBy', params.groupBy);
+  if (params.plotId != null) search.set('plotId', String(params.plotId));
+  if (params.varietyId != null) search.set('varietyId', String(params.varietyId));
+  if (params.growthStage) search.set('growthStage', params.growthStage);
+  const query = search.toString();
+  return request<DensityCompareResponse>(`/density-compare${query ? `?${query}` : ''}`);
 }
 
 export interface TrendPoint {

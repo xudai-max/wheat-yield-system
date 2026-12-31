@@ -12,7 +12,9 @@ import { detectionRoutes } from './routes/detections.js';
 import { healthRoutes } from './routes/health.js';
 import { lodgingRoutes } from './routes/lodging.js';
 import { plotRoutes } from './routes/plots.js';
+import { samplePointRoutes } from './routes/samplePoints.js';
 import { seedlingRoutes } from './routes/seedlings.js';
+import { settingsRoutes } from './routes/settings.js';
 import { trendRoutes } from './routes/trend.js';
 import { varietyRoutes } from './routes/varieties.js';
 import { yieldEstimateRoutes } from './routes/yieldEstimates.js';
@@ -59,6 +61,8 @@ export function buildApp() {
   app.register(healthRoutes, { prefix: '/api' });
   app.register(varietyRoutes, { prefix: '/api' });
   app.register(plotRoutes, { prefix: '/api' });
+  app.register(samplePointRoutes, { prefix: '/api' });
+  app.register(settingsRoutes, { prefix: '/api' });
   app.register(detectionRoutes, { prefix: '/api' });
   app.register(seedlingRoutes, { prefix: '/api' });
   app.register(lodgingRoutes, { prefix: '/api' });

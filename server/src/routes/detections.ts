@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { authenticate } from '../auth.js';
 import { findAccessiblePlot } from '../lib/access.js';
 import { prisma } from '../lib/prisma.js';
+import { getOrCreateSettings } from '../lib/settings.js';
 
 // M3：检测记录落库（一次采集 + 一条检测结果，事务写入）。
 // 仅地块所有者或 ADMIN 可写入；农技人员只读他人地块，不能代写。
@@ -24,6 +25,12 @@ const detectionInput = z.object({
   correctedCount: z.number().int().nonnegative().optional(),
   meanConfidence: z.number().min(0).max(1).optional(),
   boxes: z.array(boxSchema).max(5000),
+  // 修订版 M4：样点、实际拍摄日期、生育期、检测阈值快照均可选（兼容历史调用）。
+  samplePointId: z.number().int().positive().nullable().optional(),
+  shootingDate: z.coerce.date().nullable().optional(),
+  growthStage: z.enum(['HEADING', 'FLOWERING', 'FILLING', 'MATURITY']).nullable().optional(),
+  confThreshold: z.number().min(0).max(1).optional(),
+  iouThreshold: z.number().min(0).max(1).optional(),
 });
 
 export async function detectionRoutes(app: FastifyInstance): Promise<void> {
@@ -40,7 +47,7 @@ export async function detectionRoutes(app: FastifyInstance): Promise<void> {
     const plot = access.plot;
     const captures = await prisma.capture.findMany({
       where: { plotId: id, detection: { isNot: null } },
-      include: { detection: true },
+      include: { detection: true, samplePoint: true },
       orderBy: { capturedAt: 'desc' },
     });
     const records = captures
@@ -61,6 +68,13 @@ export async function detectionRoutes(app: FastifyInstance): Promise<void> {
           detectedCount: detection.detectedCount,
           correctedCount: detection.correctedCount,
           meanConfidence: detection.meanConfidence,
+          confThreshold: detection.confThreshold,
+          iouThreshold: detection.iouThreshold,
+          samplePointId: capture.samplePointId,
+          samplePointCode: capture.samplePoint?.code ?? null,
+          shootingDate: capture.shootingDate ? capture.shootingDate.toISOString() : null,
+          growthStage: capture.growthStage,
+          isDemo: capture.isDemo,
           boxCount: Array.isArray(detection.boxesJson) ? detection.boxesJson.length : 0,
           detectionCreatedAt: detection.createdAt.toISOString(),
         };
@@ -87,6 +101,18 @@ export async function detectionRoutes(app: FastifyInstance): Promise<void> {
       });
     }
 
+    if (data.samplePointId != null) {
+      const point = await prisma.samplePoint.findUnique({ where: { id: data.samplePointId } });
+      if (!point || point.plotId !== data.plotId) {
+        return reply.code(400).send({ error: '样点不存在或不属于该地块，无法关联检测记录' });
+      }
+    }
+
+    // 新保存记录若未携带阈值，快照当前账号系统设置，便于复现检测时的参数口径。
+    const setting = await getOrCreateSettings(request.authUser!.id);
+    const confThreshold = data.confThreshold ?? setting.confThreshold;
+    const iouThreshold = data.iouThreshold ?? setting.iouThreshold;
+
     const saved = await prisma.$transaction(async (tx) => {
       const capture = await tx.capture.create({
         data: {
@@ -98,6 +124,10 @@ export async function detectionRoutes(app: FastifyInstance): Promise<void> {
           height: data.height,
           coverageAreaM2: data.coverageAreaM2,
           status: 'DETECTED',
+          samplePointId: data.samplePointId ?? null,
+          shootingDate: data.shootingDate ?? null,
+          growthStage: data.growthStage ?? null,
+          isDemo: false,
         },
       });
       const detection = await tx.detectionResult.create({
@@ -108,6 +138,8 @@ export async function detectionRoutes(app: FastifyInstance): Promise<void> {
           correctedCount: data.correctedCount,
           boxesJson: data.boxes,
           meanConfidence: data.meanConfidence,
+          confThreshold,
+          iouThreshold,
         },
       });
       return { captureId: capture.id, detection };
