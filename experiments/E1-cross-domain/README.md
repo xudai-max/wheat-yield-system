@@ -145,3 +145,45 @@ test 验证器进度日志的 `Instances=67372`，与按标签非空行现数的
 - 第 8 轮评估输出：仓库内 `metrics.json`、`per-image-counts.csv`、`detection-test-metrics.json`、`logs/eval-count-console-ep8.log`、`logs/eval-count-run-summary-ep8.json`、`logs/eval-detection-console-ep8.log`、`logs/eval-detection-run-summary-ep8.json`、`logs/metrics-recheck.txt`；检测评估框架产物 `D:\datasets\wheat\e1_experiments\E1-cross-domain\eval_detection\det_test`（不入库）。
 - 续跑证据：`logs/resume-precheck.txt`、`logs/resume-attempt1-interruption.txt`、`logs/train-resume1-request.json`、`logs/train-resume1-console.log`、`logs/train-resume2-request.json`、`logs/train-resume2-args.yaml`、`logs/train-resume2-console.log`、`logs/run-finish.json`；脚本 `scripts/resume_yolo.py`。启动器 `tools/run_e1_resume.cmd`（续跑）、`tools/run_e1_eval_ep8.cmd`（第 8 轮重评）与 `tools/watch_e1_progress.ps1` 在毕设工作区 `tools/`，不在本仓库内。
 - 仓库证据：`experiments/E1-cross-domain/{README.md,metrics.json,per-image-counts.csv,smoke-sample.json,env-after-*.txt,detection-test-metrics.json,logs/,scripts/}`；所有运行产物与权重大文件不入 git。
+
+## 9. M2 指标补算（2026-12-31，仅用 8 轮预实验 CSV 校验脚本，非正式结果）
+
+> 2026-12-31 统一口径：正式结果以 120 轮 GPU 的 `experiments/E1-main-120/per-image-counts.csv` 与 `experiments/E6-compare/per-image-counts.csv` 为准；本节仅为 8 轮 CPU 预实验的脚本校验与展示，不改 `metrics.json`、`per-image-counts.csv`、`detection-test-metrics.json` 与评估协议，也不作为论文最终主结果。
+
+- 脚本：[`../gpu120/scripts/compute_metrics_extra.py`](../gpu120/scripts/compute_metrics_extra.py)（零训练、零推理，只读逐图 CSV）。
+- 输出：[`metrics-extra.json`](metrics-extra.json)、[`bin-error-by-density.svg`](bin-error-by-density.svg)（`scope = pre_experiment_validation_only_not_final`）。
+- 定义：按每图真实穗数 `gt_count` 分档；`MAE = mean(|pred−gt|)`、`RMSE = sqrt(mean((pred−gt)²))`、平均相对误差 `100×mean(|pred−gt|/max(gt,1))`、平均有符号误差 `mean(pred−gt)`（正值为高估）。
+- 分档规则（D2）：原始 5 档 `0-20 / 21-40 / 41-60 / 61-80 / >80` 全部保留在 `raw_bins`；`n<20` 的档与相邻档合并，两 split 共用合并报告档 `0-20 / 21-40 / 41-60 / >60`。本预实验中 val 的 `61-80` 档 n=15（<20），与 `>80`（n=31）合并为 `>60`；test 原始各档 n 均≥162，无 <20 的档，但为横向可比仍共用同一合并档。
+- 与现有 `metrics.json` 交叉核对：val/test 的 `n_images`、`mae_per_image`、`mean_signed_error_pred_minus_gt` 全部一致（`consistency_with_count_metrics.ok = true`）；分档加权 MAE 与 RMSE 回算与整体值一致。
+
+| split | 总体 n | MAE（穗/图） | RMSE（穗/图） | 平均相对误差 | 平均有符号误差（pred−gt） |
+|---|---:|---:|---:|---:|---:|
+| val | 1476 | 3.807 | 8.210 | 12.962% | −2.269 |
+| test | 1381 | 15.762 | 19.680 | 54.590% | −14.964 |
+
+| split | 合并档 | n | MAE | RMSE | 平均相对误差 | 平均有符号误差（pred−gt） |
+|---|---|---:|---:|---:|---:|---:|
+| val | 0-20 | 257 | 2.066 | 3.157 | 26.169% | −0.541 |
+| val | 21-40 | 1073 | 2.551 | 4.195 | 8.644% | −0.873 |
+| val | 41-60 | 100 | 8.790 | 12.831 | 18.542% | −8.010 |
+| val | >60 | 46 | 32.000 | 36.588 | 27.777% | −32.000 |
+| test | 0-20 | 204 | 6.186 | 8.979 | 184.187% | −1.794 |
+| test | 21-40 | 353 | 11.878 | 13.694 | 37.460% | −11.499 |
+| test | 41-60 | 412 | 15.129 | 17.238 | 30.564% | −15.017 |
+| test | >60 | 412 | 24.464 | 28.294 | 29.123% | −24.400 |
+
+说明：test 的 `0-20` 档平均相对误差 184.187% 源于分母取 `max(gt,1)` 且该档含空标注/极低真值图；这是既有 E1 相对误差定义，不改口径、不剔除样本。原始 5 档（含 val `61-80` n=15、`>80` n=31；test `61-80` n=250、`>80` n=162）完整数值见 [`metrics-extra.json`](metrics-extra.json) 的 `raw_bins`。
+
+![E1 8 轮 CPU 预实验分档误差图（仅脚本校验）](bin-error-by-density.svg)
+
+正式 120 轮结果回传后，对两组各自执行同一脚本（示例）：
+
+```powershell
+python experiments/gpu120/scripts/compute_metrics_extra.py `
+  --csv experiments/E1-main-120/per-image-counts.csv `
+  --metrics-json experiments/E1-main-120/count-metrics.json `
+  --out experiments/E1-main-120/metrics-extra.json `
+  --chart-out experiments/E1-main-120/bin-error-by-density.svg `
+  --label "E1-main-120（YOLOv8n，GPU 120 轮）：按真实穗数分档的计数误差" `
+  --scope formal
+```

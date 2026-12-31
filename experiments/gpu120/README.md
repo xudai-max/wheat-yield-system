@@ -31,6 +31,7 @@ experiments/gpu120/
    ├─ resume_gpu.py             # 从 last.pt 续训并记录续跑信息
    ├─ evaluate_counts.py        # 计数工作点评估（与 E1 同协议，device 改为参数）
    ├─ evaluate_detection.py     # mAP 验证器默认协议（与 E1 同协议，device 改为参数）
+   ├─ compute_metrics_extra.py  # M2：从 per-image-counts.csv 补算 RMSE、密度分档与 SVG 图（零训练）
    ├─ make_data_yaml.py         # 为远端副本生成 data-autodl.yaml，不改原 data.yaml
    ├─ run_experiment.sh         # preflight / smoke / train / eval / all 一键入口
    └─ pack_results.py           # 打包实验目录（排除 smoke 与缓存）供下载
@@ -146,6 +147,7 @@ experiments/E6-compare/        # 对照模型结果（首选 YOLO11n）
 | `runs/yolov8n_gpu_e120/`、`runs/yolo11n_gpu_e120/` | 各自实验目录 | Ultralytics 完整 run（权重、曲线、batch 预览、results.csv、args.yaml）；不入 git |
 | `run-request.json` / `run-finish.json` | 每个 run 目录 | 环境、参数、耗时、best/last 哈希 |
 | `count-metrics.json` / `per-image-counts.csv` | 各自实验目录 | 计数工作点指标（val+test）与逐图预测 |
+| `metrics-extra.json` / `bin-error-by-density.svg` | 各自实验目录 | M2 补算：RMSE、原始 5 档与合并 4 档（0–20 / 21–40 / 41–60 / >60）计数误差；`evaluate_counts.py` 产出 `per-image-counts.csv` 后运行 `compute_metrics_extra.py` 生成 |
 | `detection-val-metrics.json` / `detection-test-metrics.json` | 各自实验目录 | 验证器默认协议 mAP；test 只报 |
 | `comparison.md` / `comparison.csv` | `E6-compare/` 或由本地汇总生成 | 两模型 mAP、MAE、RMSE、分档、耗时对照（正式结果回传后生成） |
 | `README.md` | 各自实验目录 | 执行后补实际卡型、耗时、结果与证据哈希 |
