@@ -185,7 +185,7 @@ def main() -> None:
         gt: list[int] = []
         seen: set[str] = set()
         results = model.predict(
-            source=[str(path) for path in images],
+            source=str(image_dir),
             stream=True,
             imgsz=args.imgsz,
             conf=args.conf,

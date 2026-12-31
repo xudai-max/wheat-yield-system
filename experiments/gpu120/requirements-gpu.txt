@@ -5,3 +5,4 @@
 #   pip install -r experiments/gpu120/requirements-gpu.txt
 # Then verify: python -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0))"
 ultralytics==8.4.265
+pandas>=2.0
