@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 
 import { Badge, Card, PageHeader } from '../components/ui';
+import { useAuth } from '../components/AuthProvider';
 import { ApiError, createLodgingReport, fetchPlotLodgingReports, fetchPlots } from '../lib/api';
 import type { PlotLodgingReportsResponse, PlotRecord } from '../lib/api';
 import { formatLocalDateTime } from '../lib/exportUtils';
@@ -67,6 +68,7 @@ function formatMetric(value: number | null | undefined, digits = 3): string {
 }
 
 export default function LodgingPage() {
+  const { user } = useAuth();
   const [image, setImage] = useState<UploadedLodgingImage | null>(null);
   const [imageHash, setImageHash] = useState<string | null>(null);
   const [detectState, setDetectState] = useState<DetectState>({ status: 'idle' });
@@ -105,9 +107,10 @@ export default function LodgingPage() {
       .then((plots) => {
         if (cancelled) return;
         setPlotsState({ status: 'ready', plots });
+        const writable = user?.role === 'ADMIN' ? plots : plots.filter((plot) => plot.ownerId === user?.id);
         const first = plots.length > 0 ? String(plots[0].id) : '';
         setHistoryPlotId((prev) => (prev && plots.some((plot) => String(plot.id) === prev) ? prev : first));
-        setPlotId((prev) => (prev && plots.some((plot) => String(plot.id) === prev) ? prev : first));
+        setPlotId((prev) => (prev && writable.some((plot) => String(plot.id) === prev) ? prev : writable.length > 0 ? String(writable[0].id) : ''));
       })
       .catch((error: unknown) => {
         if (!cancelled) {
@@ -120,7 +123,7 @@ export default function LodgingPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [user?.id, user?.role]);
 
   useEffect(() => {
     if (!historyPlotId) {
@@ -159,6 +162,13 @@ export default function LodgingPage() {
 
   const result = detectState.status === 'done' ? detectState.result : null;
   const historyData = historyState.status === 'ready' ? historyState.data : null;
+  const writablePlots =
+    plotsState.status === 'ready'
+      ? user?.role === 'ADMIN'
+        ? plotsState.plots
+        : plotsState.plots.filter((plot) => plot.ownerId === user?.id)
+      : [];
+  const hasWritablePlotSelected = writablePlots.some((plot) => String(plot.id) === plotId);
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -302,7 +312,7 @@ export default function LodgingPage() {
         <p className="muted">
           算法口径：4×1 网格切分 + YOLOv8n-cls 图块分类，四块平均概率最大类为四级等级（未倒伏 / 轻度 / 中度 / 重度）；
           <strong>倒伏率为等级对应的训练集经验面积映射估算</strong>（未倒伏记 0，其余等级在非未倒伏类概率上加权），
-          不是像素级倒伏面积实测。样本量小、无图块级标注，仅用于课程原型验证，不代表全量数据或国内麦田泛化精度，
+          不是像素级倒伏面积实测。样本量小、无图块级标注，仅用于原型验证，不代表全量数据或国内麦田泛化精度，
           <strong>不替代保险公司现场查勘结论</strong>。
         </p>
         <p className="muted">
@@ -509,7 +519,7 @@ export default function LodgingPage() {
                   <span>关联地块（保存查勘记录用）</span>
                   <select
                     value={plotId}
-                    disabled={plotsState.status !== 'ready' || plotsState.plots.length === 0}
+                    disabled={plotsState.status !== 'ready' || writablePlots.length === 0}
                     onChange={(event) => setPlotId(event.target.value)}
                   >
                     <option value="">
@@ -517,21 +527,29 @@ export default function LodgingPage() {
                         ? '正在加载地块…'
                         : plotsState.status === 'error'
                           ? '地块列表不可用'
-                          : plotsState.plots.length === 0
-                            ? '暂无地块'
+                          : writablePlots.length === 0
+                            ? '当前账号名下暂无地块'
                             : '请选择地块'}
                     </option>
                     {plotsState.status === 'ready'
-                      ? plotsState.plots.map((plot) => (
+                      ? writablePlots.map((plot) => (
                           <option key={plot.id} value={plot.id}>
                             {plot.code} · {plot.name}
+                            {user?.role === 'ADMIN' && plot.owner ? `（${plot.owner.username}）` : ''}
                           </option>
                         ))
                       : null}
                   </select>
                 </label>
+                {plotsState.status === 'ready' && writablePlots.length === 0 ? (
+                  <p className="error-text" role="alert">
+                    {user?.role === 'ADMIN'
+                      ? '当前系统暂无地块，请先到“地块建档”创建地块。'
+                      : '当前账号名下暂无地块：农技人员可查看全部地块，但只有对本人名下地块才有写入权限；请先到“地块建档”新建自己的地块，或切换管理员账号保存到任意地块。'}
+                  </p>
+                ) : null}
                 <p className="block-hint">
-                  保存前请确认：倒伏率估算与等级仅作课程原型演示，不替代保险公司现场查勘结论；同一图像指纹只能生成一条查勘记录（重复提交会返回 HTTP 409）。
+                  保存前请确认：倒伏率估算与等级由模型结合图块分类结果映射得到，仅供田间管理参考，不替代保险公司或农技人员现场查勘结论；同一图像指纹只能生成一条查勘记录（重复提交会返回 HTTP 409）。
                 </p>
                 {saveMessage ? (
                   <p className={saveMessage.tone === 'ok' ? 'ok-text' : 'error-text'} role="status">
@@ -547,8 +565,8 @@ export default function LodgingPage() {
                       !imageHash ||
                       saving ||
                       plotsState.status !== 'ready' ||
-                      plotsState.plots.length === 0 ||
-                      !plotId
+                      writablePlots.length === 0 ||
+                      !hasWritablePlotSelected
                     }
                     onClick={() => void handleSave()}
                   >
