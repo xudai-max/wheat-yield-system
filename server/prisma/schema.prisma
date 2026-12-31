@@ -29,6 +29,14 @@ enum CaptureStatus {
   FAILED
 }
 
+// 生育期：抽穗 / 扬花 / 灌浆 / 成熟（历史数据可空）
+enum GrowthStage {
+  HEADING
+  FLOWERING
+  FILLING
+  MATURITY
+}
+
 model User {
   id           Int      @id @default(autoincrement())
   username     String   @unique
@@ -36,8 +44,25 @@ model User {
   role         Role     @default(FARMER)
   createdAt    DateTime @default(now())
   plots        Plot[]
+  setting      UserSetting?
 
   @@map("users")
+}
+
+// 修订版 M4：按用户保存的系统设置（未建行时服务端按默认值创建）
+model UserSetting {
+  id                  Int      @id @default(autoincrement())
+  userId              Int      @unique
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  confThreshold       Float    @default(0.25) // 检测置信度阈值
+  iouThreshold        Float    @default(0.6) // NMS IoU 阈值
+  calibrationWidthMm  Float    @default(210) // 标定物宽度（mm），默认 A4 短边
+  calibrationHeightMm Float    @default(297) // 标定物高度（mm），默认 A4 长边
+  cvThresholdPercent  Float    @default(15) // 样点代表性 CV 阈值（%）
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@map("user_settings")
 }
 
 // M1：品种参数（穗粒数、千粒重按品种查表；容差用于估算误差区间）
@@ -77,9 +102,11 @@ model Plot {
   // 部署后执行 npm run seed:admin 会把 ownerId 为空的地块回填给管理员
   ownerId    Int?
   owner      User?     @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  isDemo     Boolean   @default(false) // 示例数据标记（seed 演示地块）
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 
+  samplePoints    SamplePoint[]
   captures        Capture[]
   yieldEstimates  YieldEstimateRecord[]
   lodgingReports  LodgingReport[]
@@ -89,11 +116,32 @@ model Plot {
   @@map("plots")
 }
 
+// 修订版 M2：田块下的采样点（一个田块可建多个样点）
+model SamplePoint {
+  id           Int       @id @default(autoincrement())
+  plotId       Int
+  plot         Plot      @relation(fields: [plotId], references: [id], onDelete: Cascade)
+  code         String // 样点编号（同田块内唯一）
+  locationDesc String? // 位置描述
+  sampledAt    DateTime? // 采样时间
+  isDemo       Boolean   @default(false) // 示例数据标记
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  captures Capture[]
+
+  @@unique([plotId, code])
+  @@index([plotId])
+  @@map("sample_points")
+}
+
 // M2～M7：一次图像采集（图像路径与指纹）
 model Capture {
   id               Int           @id @default(autoincrement())
   plotId           Int
   plot             Plot          @relation(fields: [plotId], references: [id], onDelete: Cascade)
+  samplePointId    Int? // 所属样点（可空：历史数据与未选样点的记录）
+  samplePoint      SamplePoint?  @relation(fields: [samplePointId], references: [id], onDelete: SetNull)
   type             CaptureType
   imagePath        String // 图像相对路径（文件不入库）
   imageHash        String        @db.Char(64) // SHA-256 图像指纹，用于查勘记录防重复用图
@@ -104,6 +152,9 @@ model Capture {
   calibrationJson  Json? // 标定物角点与单应矩阵
   status           CaptureStatus @default(UPLOADED)
   capturedAt       DateTime      @default(now())
+  shootingDate     DateTime? // 实际拍摄日期（历史数据可空）
+  growthStage      GrowthStage? // 生育期：HEADING/FLOWERING/FILLING/MATURITY（历史数据可空）
+  isDemo           Boolean       @default(false) // 示例数据标记
 
   detection      DetectionResult?
   yieldEstimate  YieldEstimateRecord?
@@ -111,6 +162,7 @@ model Capture {
   lodgingReport  LodgingReport?
 
   @@index([plotId, type, capturedAt])
+  @@index([samplePointId])
   @@map("captures")
 }
 
@@ -124,6 +176,8 @@ model DetectionResult {
   correctedCount Int? // 人工修正（补漏删误）后的计数
   boxesJson      Json // 检测框 [[x1, y1, x2, y2, conf], ...]
   meanConfidence Float?
+  confThreshold  Float? // 本次检测置信度阈值快照（历史数据可空）
+  iouThreshold   Float? // 本次检测 NMS IoU 阈值快照（历史数据可空）
   createdAt      DateTime @default(now())
 
   @@map("detection_results")
@@ -181,7 +235,7 @@ model LodgingReport {
   lodgingRate      Float // 倒伏率估算（0～100，%）
   level            String // 倒伏等级（未倒伏 / 轻度 / 中度 / 重度）
   imageFingerprint String   @unique @db.Char(64) // 图像 SHA-256 指纹，全系统防重复用图
-  modelVersion     String? // 倒伏分类模型版本
+  modelVersion     String? @db.VarChar(128) // 倒伏分类模型版本
   meanConfidence   Float? // 图像级平均置信度（四类平均概率最大值）
   tilesJson        Json? // 网格切分图块预测（tileIndex/row/col/bbox/predictedClass/confidence/probabilities）
   pdfPath          String? // 预留：PDF 查勘报表路径（尚未实现）
