@@ -105,18 +105,18 @@ export default function LoginPage() {
           <div className="auth-brand">
             <span className="brand-mark">麦</span>
             <div>
-              <strong>小麦产量预估</strong>
-              <small>YOLOv8 · 地块级估产</small>
+              <strong>麦穗检测与穗密度分析</strong>
+              <small>基于 YOLOv8 · 修订版</small>
             </div>
           </div>
-          <p className="auth-eyebrow">毕业设计 · 基础支撑</p>
+          <p className="auth-eyebrow">毕业设计 · 题目修订版</p>
           <h1>
             登录后，管理
             <br />
-            属于你的小麦地块
+            属于你的麦田样点与穗密度
           </h1>
           <p className="auth-lead">
-            地块档案、检测记录与多期长势按账号归属隔离。农户、农技人员与管理员各司其职，数据真实落库、不提供假登录。
+            地块与样点档案、麦穗检测记录、样点代表性检查、穗密度对比与系统设置按账号归属隔离。农户、农技人员与管理员各司其职，数据真实落库、不提供假登录。
           </p>
         </div>
         <ul className="auth-points">

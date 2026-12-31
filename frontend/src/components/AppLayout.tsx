@@ -23,8 +23,8 @@ export default function AppLayout() {
         <div className="brand">
           <span className="brand-mark">麦</span>
           <div>
-            <strong>小麦产量预估</strong>
-            <small>YOLOv8 · 地块级估产</small>
+            <strong>麦穗检测与密度分析</strong>
+            <small>基于 YOLOv8 · 修订版</small>
           </div>
         </div>
 
@@ -51,7 +51,7 @@ export default function AppLayout() {
         </nav>
 
         <footer className="sidebar-footer">
-          <span>v0.1.0 · 工程骨架</span>
+          <span>v0.2.0 · 题目修订版</span>
           <span>毕业设计项目</span>
         </footer>
       </aside>
@@ -77,7 +77,7 @@ export default function AppLayout() {
               <button className="button button-ghost button-small topbar-logout" type="button" onClick={handleLogout}>
                 退出登录
               </button>
-              <Badge tone={current ? current.item.state : 'partial'}>{current ? `v0.1.0 · ${current.item.stateLabel}` : 'v0.1.0'}</Badge>
+              <Badge tone={current ? current.item.state : 'partial'}>{current ? `v0.2.0 · ${current.item.stateLabel}` : 'v0.2.0'}</Badge>
             </div>
           </div>
         </header>

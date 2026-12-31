@@ -2280,3 +2280,268 @@ h3 {
 .lodging-grid-box.level-heavy {
   border-color: #c62828;
 }
+
+/* ---------- 修订版 M5：样点管理 / 穗密度对比 / 系统设置 ---------- */
+.cell-badge {
+  margin-left: 6px;
+}
+
+.subhead {
+  margin: 16px 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.sample-point-card .sample-point-form {
+  padding-top: 4px;
+  margin-top: 14px;
+  border-top: 1px dashed var(--line);
+}
+
+.sample-point-card .subhead {
+  margin-top: 12px;
+}
+
+/* 页签切换（代表性 / 密度对比） */
+.tab-bar {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 4px;
+  background: var(--panel-soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.tab-button {
+  padding: 8px 18px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: 9px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.tab-button:hover {
+  color: var(--brand-dark);
+}
+
+.tab-button.is-active {
+  color: var(--brand-ink);
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(31, 42, 31, 0.12);
+}
+
+/* 代表性分组堆叠 */
+.density-group-stack {
+  margin-top: 16px;
+}
+
+.density-group-stack > .card {
+  margin-top: 14px;
+}
+
+.density-stats-row dd small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.density-cv-high {
+  font-weight: 700;
+  color: var(--danger) !important;
+}
+
+.density-warn-hint {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.density-outlier-box {
+  padding: 10px 14px;
+  margin-top: 12px;
+  background: #fdf6f2;
+  border: 1px solid rgba(184, 74, 58, 0.25);
+  border-radius: 10px;
+}
+
+.density-outlier-box .subhead {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.density-outlier-list {
+  padding-left: 18px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--ink-soft);
+}
+
+.density-notes {
+  padding-left: 18px;
+  margin: 14px 0 0;
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: var(--muted);
+}
+
+.density-filter-row .field {
+  min-width: 170px;
+}
+
+.density-export-bar {
+  margin-bottom: 6px;
+}
+
+.density-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 图表容器与 SVG 文本（导出时由 densityExport.ts 内嵌同名样式） */
+.density-chart-wrap {
+  overflow-x: auto;
+}
+
+.density-chart {
+  display: block;
+  width: 100%;
+  min-width: 640px;
+  height: auto;
+}
+
+.density-axis-title {
+  font-size: 11px;
+  fill: var(--muted);
+}
+
+.density-tick-label {
+  font-size: 11px;
+  fill: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.density-group-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  fill: var(--ink);
+}
+
+.density-mean-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  fill: #8a6415;
+  font-variant-numeric: tabular-nums;
+}
+
+.density-value-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  fill: var(--brand-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.density-grid-line {
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.density-axis-line {
+  stroke: var(--line-strong);
+  stroke-width: 1.2;
+}
+
+.density-range-line {
+  stroke: #c9c5ad;
+  stroke-width: 4;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+
+.density-mean-line {
+  stroke: #c9962b;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.density-trend-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.density-point-demo {
+  fill: #ffffff;
+  stroke-width: 1.6;
+}
+
+.density-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+.density-legend-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  vertical-align: middle;
+  border-radius: 50%;
+}
+
+.density-legend-dot-demo {
+  background: #ffffff;
+  border: 1.6px solid #3f7a3a;
+}
+
+.density-legend-bar {
+  display: inline-block;
+  width: 4px;
+  height: 11px;
+  margin-right: 5px;
+  vertical-align: middle;
+  background: #c9962b;
+  border-radius: 2px;
+}
+
+/* 系统设置：清空记录确认区 */
+.settings-clear-actions {
+  margin-top: 10px;
+}
+
+.settings-clear-panel {
+  padding: 14px;
+  margin-top: 12px;
+  background: #fdf6f2;
+  border: 1px solid rgba(184, 74, 58, 0.3);
+  border-radius: 12px;
+}
+
+.settings-confirm-field {
+  margin-top: 14px;
+}
+
+.settings-confirm-field input {
+  max-width: 360px;
+}
+
+.settings-health-table td:last-child {
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--ink-soft);
+  word-break: break-word;
+}

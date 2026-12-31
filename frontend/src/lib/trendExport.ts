@@ -1,29 +1,17 @@
-import type { PlotTrendResponse, TrendPoint } from './api';
+import type { PlotTrendResponse } from './api';
 import { csvCell, downloadTextFile, exportStamp, formatLocalDateTime, safeFileSegment } from './exportUtils';
 
 export { downloadTextFile, exportStamp, formatLocalDateTime, safeFileSegment };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-export const TREND_TYPE_LABEL: Record<TrendPoint['type'], string> = {
-  SEEDLING: '苗期叶尖',
-  SPIKE: '灌浆期麦穗',
-};
+/** 修订版多期趋势只保留 SPIKE（麦穗检测）单一指标，单位 穗/m²。 */
+export const TREND_TYPE_LABEL = '麦穗检测（SPIKE）';
+export const TREND_TYPE_UNIT = '穗/m²';
+export const TREND_COLOR = '#c9962b';
 
-export const TREND_TYPE_UNIT: Record<TrendPoint['type'], string> = {
-  SEEDLING: '个/m²',
-  SPIKE: '穗/m²',
-};
-
-const BASIS_LABEL: Record<NonNullable<TrendPoint['perM2Basis']>, string> = {
-  LEAF_TIP: '叶尖计数记录值（个/m²）',
-  RECORDED_SEEDLING: '旧版基本苗记录值',
-  COUNT_DIV_AREA: '修正后计数 ÷ S',
-};
-
-const NODE_COLOR: Record<TrendPoint['type'], string> = {
-  SEEDLING: '#3f7a3a',
-  SPIKE: '#c9962b',
+const BASIS_LABEL: Record<string, string> = {
+  COUNT_DIV_AREA: '采用计数 ÷ 覆盖面积 S（修正后计数优先）',
 };
 
 export function trendExportFilename(data: PlotTrendResponse, ext: 'svg' | 'csv', date: Date): string {
@@ -36,45 +24,50 @@ const CSV_HEADERS = [
   '品种',
   '面积（亩）',
   '采集ID',
-  '期次类型',
+  '样点编号',
+  '生育期',
   '期次标签',
-  '拍摄时间',
+  '拍摄日期（优先 shootingDate）',
+  '记录创建时间 capturedAt',
   '模型原始计数',
   '修正后计数',
+  '采用计数',
   '覆盖面积S（m²）',
-  '每平方米密度',
-  '密度单位',
+  '每平方米穗数',
   '密度来源',
   '平均置信度',
-  '叶尖密度参考档（非基本苗等级）',
   '模型版本',
+  '是否示例数据 isDemo',
 ];
 
 /**
  * 生成趋势明细 CSV：UTF-8 BOM + CRLF，Excel 直接打开中文不乱码。
- * 一行对应一期记录，数值不做四舍五入以外的推断，缺失字段留空。
+ * 一行对应一期 SPIKE 麦穗检测记录；仅包含穗密度（穗/m²），不含已降级的苗期叶尖。
  */
 export function buildTrendCsv(data: PlotTrendResponse): string {
   const lines: string[] = [CSV_HEADERS.map((h) => csvCell(h)).join(',')];
   for (const p of data.points) {
+    const effective = p.correctedCount ?? p.detectedCount;
     const row: Array<string | number | null | undefined> = [
       data.plot.code,
       data.plot.name,
       data.plot.variety?.name ?? '',
       data.plot.areaMu,
       p.captureId,
-      TREND_TYPE_LABEL[p.type] ?? p.type,
+      p.samplePointCode ?? '',
       p.label,
+      p.label,
+      p.shootingDate ? formatLocalDateTime(p.shootingDate) : '',
       formatLocalDateTime(p.capturedAt),
       p.detectedCount ?? '',
       p.correctedCount ?? '',
+      effective ?? '',
       p.coverageAreaM2 != null ? p.coverageAreaM2.toFixed(4) : '',
       p.perM2 != null ? p.perM2.toFixed(2) : '',
-      TREND_TYPE_UNIT[p.type] ?? '',
       p.perM2Basis ? (BASIS_LABEL[p.perM2Basis] ?? p.perM2Basis) : '',
       p.meanConfidence != null ? p.meanConfidence.toFixed(4) : '',
-      p.seedlingGrade ?? '',
       p.modelVersion ?? '',
+      p.isDemo ? '是' : '否',
     ];
     lines.push(row.map((v) => csvCell(v)).join(','));
   }
@@ -89,6 +82,7 @@ const SVG_EXPORT_STYLE = `
   .trend-tick-label { font-size: 11px; fill: #7c8675; font-variant-numeric: tabular-nums; }
   .trend-x-label { font-size: 12px; font-weight: 600; fill: #1f2a1f; }
   .trend-value-label { font-size: 12px; font-weight: 700; fill: #2e6a2a; font-variant-numeric: tabular-nums; }
+  .trend-route-line { fill: none; stroke: #5d6f59; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
 `;
 
 function svgText(x: number, y: number, text: string, attrs: Record<string, string> = {}): SVGTextElement {
@@ -119,10 +113,10 @@ export function buildTrendSvg(svgEl: SVGSVGElement, data: PlotTrendResponse, exp
   style.textContent = SVG_EXPORT_STYLE;
 
   const title = document.createElementNS(SVG_NS, 'title');
-  title.textContent = `多期长势趋势图 · ${data.plot.code} ${data.plot.name}`;
+  title.textContent = `多期穗密度趋势图 · ${data.plot.code} ${data.plot.name}`;
 
   const desc = document.createElementNS(SVG_NS, 'desc');
-  desc.textContent = `共 ${data.points.length} 期记录。苗期叶尖（个/m²，叶尖计数，不等同基本苗株数）与灌浆期麦穗（穗/m²）口径不同，各期仅按记录顺序展示量级，不能直接当作同一指标的生长曲线。`;
+  desc.textContent = `共 ${data.points.length} 期麦穗检测记录。穗密度（穗/m²）= 采用计数（人工修正后优先）÷ 画面覆盖面积 S；仅统计 SPIKE 记录，苗期叶尖计数已降级不纳入。`;
 
   const background = document.createElementNS(SVG_NS, 'rect');
   background.setAttribute('x', '0');
@@ -136,29 +130,18 @@ export function buildTrendSvg(svgEl: SVGSVGElement, data: PlotTrendResponse, exp
     clone.insertBefore(node, first);
   }
 
-  // 图例：只展示图中实际出现的期次类型（有 perM2 的点）
-  const presentTypes = Array.from(
-    new Set(
-      data.points
-        .filter((p) => p.perM2 != null)
-        .map((p) => p.type),
-    ),
-  );
-  let legendX = 350;
-  for (const type of presentTypes) {
-    const dot = document.createElementNS(SVG_NS, 'circle');
-    dot.setAttribute('cx', String(legendX));
-    dot.setAttribute('cy', '10');
-    dot.setAttribute('r', '4');
-    dot.setAttribute('fill', NODE_COLOR[type]);
-    clone.appendChild(dot);
-    const label = svgText(legendX + 8, 14, `${TREND_TYPE_LABEL[type]}（${TREND_TYPE_UNIT[type]}）`, {
-      'font-size': '11',
-      fill: '#55624f',
-    });
-    clone.appendChild(label);
-    legendX += 148;
-  }
+  // 图例：单一指标（麦穗，穗/m²）
+  const dot = document.createElementNS(SVG_NS, 'circle');
+  dot.setAttribute('cx', '350');
+  dot.setAttribute('cy', '10');
+  dot.setAttribute('r', '4');
+  dot.setAttribute('fill', TREND_COLOR);
+  clone.appendChild(dot);
+  const legendLabel = svgText(358, 14, `麦穗密度（${TREND_TYPE_UNIT}）`, {
+    'font-size': '11',
+    fill: '#55624f',
+  });
+  clone.appendChild(legendLabel);
 
   // 页脚：分隔线 + 地块信息 + 数据来源/导出时间 + 口径说明
   const divider = document.createElementNS(SVG_NS, 'line');
@@ -171,8 +154,8 @@ export function buildTrendSvg(svgEl: SVGSVGElement, data: PlotTrendResponse, exp
   clone.appendChild(divider);
 
   const line1 = `地块：${data.plot.code} · ${data.plot.name} ｜ 面积：${data.plot.areaMu} 亩 ｜ 品种：${data.plot.variety?.name ?? '未关联'}`;
-  const line2 = `数据来源：GET /api/plots/${data.plot.id}/trend ｜ 导出时间：${formatLocalDateTime(exportedAt)}`;
-  const line3 = '注：苗期叶尖（个/m²，叶尖计数，不等同基本苗株数）与灌浆期麦穗（穗/m²）口径不同，各期仅按记录顺序展示量级。';
+  const line2 = `数据来源：GET /api/plots/${data.plot.id}/trend（仅 SPIKE） ｜ 导出时间：${formatLocalDateTime(exportedAt)}`;
+  const line3 = '注：穗密度（穗/m²）= 采用计数 ÷ 覆盖面积 S；苗期叶尖计数（C1）已降级，不纳入本图。';
 
   clone.appendChild(svgText(24, 292, line1, { 'font-size': '11', 'font-weight': '600', fill: '#55624f' }));
   clone.appendChild(svgText(24, 310, line2, { 'font-size': '10', fill: '#7c8675' }));

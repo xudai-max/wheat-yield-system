@@ -56,6 +56,18 @@ const icons = {
       <path d="M12 7v2M12 15v2M7 12h2M15 12h2" />
     </svg>
   ),
+  density: (
+    <svg {...ICON}>
+      <path d="M4 19h16" />
+      <path d="M7 16v-6M11 16V6M15 16v-8M19 16v-4" />
+    </svg>
+  ),
+  settings: (
+    <svg {...ICON}>
+      <circle cx="12" cy="12" r="3.2" />
+      <path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6" />
+    </svg>
+  ),
   yield: (
     <svg {...ICON}>
       <path d="M5 20V4M5 20h15" />
@@ -106,13 +118,13 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: '业务模块',
     items: [
-      { to: '/plots', label: '地块建档', icon: icons.plots, state: 'done', stateLabel: '可用' },
+      { to: '/plots', label: '地块与样点', icon: icons.plots, state: 'done', stateLabel: '已联调' },
       { to: '/capture', label: '采集与标定', icon: icons.capture, state: 'done', stateLabel: '已接入' },
-      { to: '/detection', label: '麦穗检测计数', icon: icons.detection, state: 'done', stateLabel: '已接入' },
-      { to: '/yield', label: '产量估算', icon: icons.yield, state: 'done', stateLabel: '可用' },
-      { to: '/seedling', label: '苗期叶尖计数', icon: icons.seedling, state: 'done', stateLabel: 'C1 原型' },
-      { to: '/trend', label: '多期长势对比', icon: icons.trend, state: 'done', stateLabel: '可用' },
-      { to: '/lodging', label: '倒伏评估 · 扩展', icon: icons.lodging, state: 'extension', stateLabel: 'E5 原型' },
+      { to: '/detection', label: '检测计数', icon: icons.detection, state: 'done', stateLabel: '已接入' },
+      { to: '/density-compare', label: '穗密度对比', icon: icons.density, state: 'done', stateLabel: '已联调' },
+      { to: '/trend', label: '多期趋势', icon: icons.trend, state: 'done', stateLabel: 'SPIKE' },
+      { to: '/settings', label: '系统设置', icon: icons.settings, state: 'done', stateLabel: '已联调' },
+      { to: '/yield', label: '产量估算', icon: icons.yield, state: 'partial', stateLabel: '暂留' },
     ],
   },
   {
@@ -120,6 +132,30 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [{ to: '/login', label: '登录 / 注册', icon: icons.login, state: 'done', stateLabel: '可用' }],
   },
 ];
+
+/**
+ * 已降级模块（C1 苗期叶尖计数 / E5 倒伏评估）：入口已从侧栏撤下，路由保留以便回溯与答辩说明。
+ * 仅用于直接访问旧地址时显示面包屑与“已降级”状态，不进入 NAV_GROUPS。
+ */
+const LEGACY_DEGRADED_GROUP: NavGroup = {
+  title: '已降级模块',
+  items: [
+    {
+      to: '/seedling',
+      label: '苗期叶尖计数（C1）',
+      icon: icons.seedling,
+      state: 'partial',
+      stateLabel: '已降级，不列入修订后功能表',
+    },
+    {
+      to: '/lodging',
+      label: '倒伏评估（E5）',
+      icon: icons.lodging,
+      state: 'extension',
+      stateLabel: '已降级，不列入修订后功能表',
+    },
+  ],
+};
 
 export interface NavLocation {
   group: NavGroup;
@@ -133,12 +169,16 @@ export function findNavLocation(pathname: string): NavLocation | undefined {
     );
     if (item) return { group, item };
   }
+  const legacy = LEGACY_DEGRADED_GROUP.items.find(
+    (candidate) => pathname === candidate.to || pathname.startsWith(`${candidate.to}/`),
+  );
+  if (legacy) return { group: LEGACY_DEGRADED_GROUP, item: legacy };
   return undefined;
 }
 
 /** 面包屑：与 PageHeader 的标题保持同一层级口径（分组 / 页面）。 */
 export function getBreadcrumb(pathname: string): string {
   const found = findNavLocation(pathname);
-  if (!found) return '小麦产量预估系统';
+  if (!found) return '麦穗检测计数与穗密度分析系统';
   return `${found.group.title} / ${found.item.label}`;
 }

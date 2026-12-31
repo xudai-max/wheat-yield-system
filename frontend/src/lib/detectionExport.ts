@@ -1,10 +1,11 @@
 import type { PlotDetectionsResponse } from './api';
 import { csvCell, exportStamp, formatLocalDateTime, safeFileSegment } from './exportUtils';
+import { growthStageLabel } from './growthStage';
 
 const TYPE_LABEL: Record<string, string> = {
-  SPIKE: '灌浆期麦穗',
-  SEEDLING: '苗期叶尖（非基本苗株数）',
-  LODGING: '倒伏采集',
+  SPIKE: '麦穗检测',
+  SEEDLING: '苗期叶尖（已降级，不在修订后功能表）',
+  LODGING: '倒伏采集（已降级，不在修订后功能表）',
 };
 
 export function detectionExportFilename(data: PlotDetectionsResponse, date: Date): string {
@@ -19,8 +20,13 @@ const CSV_HEADERS = [
   '采集ID',
   '检测ID',
   '采集类型',
-  '拍摄时间',
+  '样点编号',
+  '生育期',
+  '拍摄日期',
+  '拍摄时间（记录创建）',
   '模型版本',
+  '置信度阈值 conf',
+  'NMS IoU 阈值',
   '模型原始计数',
   '修正后计数（未修正留空）',
   '采用计数（修正后优先）',
@@ -33,6 +39,7 @@ const CSV_HEADERS = [
   '图像SHA-256',
   '图像来源',
   '检测保存时间',
+  '是否示例数据 isDemo',
 ];
 
 /**
@@ -52,8 +59,13 @@ export function buildDetectionCsv(data: PlotDetectionsResponse): string {
       r.captureId,
       r.detectionId,
       TYPE_LABEL[r.type] ?? r.type,
+      r.samplePointCode ?? '',
+      growthStageLabel(r.growthStage),
+      r.shootingDate ? formatLocalDateTime(r.shootingDate) : '',
       formatLocalDateTime(r.capturedAt),
       r.modelVersion,
+      r.confThreshold != null ? r.confThreshold : '',
+      r.iouThreshold != null ? r.iouThreshold : '',
       r.detectedCount,
       r.correctedCount ?? '',
       effective,
@@ -66,6 +78,7 @@ export function buildDetectionCsv(data: PlotDetectionsResponse): string {
       r.imageHash,
       r.imagePath,
       formatLocalDateTime(r.detectionCreatedAt),
+      r.isDemo ? '是' : '否',
     ];
     lines.push(row.map((v) => csvCell(v)).join(','));
   }

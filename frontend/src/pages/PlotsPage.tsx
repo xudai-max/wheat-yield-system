@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useAuth } from '../components/AuthProvider';
 import PlotForm from '../components/PlotForm';
+import SamplePointManager from '../components/SamplePointManager';
 import { Badge, Card, PageHeader } from '../components/ui';
 import { ApiError, createPlot, deletePlot, fetchPlots, fetchVarieties, updatePlot } from '../lib/api';
 import type { PlotPayload, PlotRecord, VarietyRecord } from '../lib/api';
@@ -33,6 +34,7 @@ export default function PlotsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [selectedPlotId, setSelectedPlotId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setState({ status: 'loading' });
@@ -118,6 +120,7 @@ export default function PlotsPage() {
     try {
       await deletePlot(plot.id);
       if (formTarget !== null && formTarget !== 'new' && formTarget.id === plot.id) setFormTarget(null);
+      if (selectedPlotId === plot.id) setSelectedPlotId(null);
       await load();
     } catch (error) {
       const { message, statusCode } = describeError(error);
@@ -128,10 +131,10 @@ export default function PlotsPage() {
   return (
     <section className="module-page">
       <PageHeader
-        eyebrow="M1 · 地块建档与品种参数"
-        title="地块建档与品种参数"
-        lead="登记地块编号、面积、位置、品种与播期；品种参数从服务端 /api/varieties 读取。地块编号在同一账号内唯一，不同账号可使用相同编号。所有业务接口均需登录：农户仅能查看和维护本人地块，农技人员可查看全部地块，管理员可管理全部地块。页面直接调用 Fastify + Prisma 接口，不做本地假数据兜底。"
-        badge={<Badge tone="done">已联调 · 可增删改查</Badge>}
+        eyebrow="修订版 M1/M4 · 地块与样点建档"
+        title="地块与样点管理"
+        lead="登记地块编号、面积、位置、品种与播期，并在同一田块下维护多个采样点（样点）。地块编号在同一账号内唯一；样点编号在同一地块内唯一。所有业务接口均需登录：农户仅能查看和维护本人地块，农技人员可查看全部地块，管理员可管理全部地块。样点用于样点代表性检查与穗密度对比；示例田块带有“示例数据”标记，不代表真实田间采集。"
+        badge={<Badge tone="done">已联调 · 地块与样点</Badge>}
       />
 
       {state.status === 'loading' ? (
@@ -255,7 +258,10 @@ export default function PlotsPage() {
                   <tbody>
                     {filteredPlots.map((plot) => (
                       <tr key={plot.id}>
-                        <td>{plot.code}</td>
+                        <td>
+                          {plot.code}
+                          {plot.isDemo ? <Badge tone="info" className="cell-badge">示例</Badge> : null}
+                        </td>
                         {showOwnerColumn ? <td>{plot.owner?.username ?? '—'}</td> : null}
                         <td>{plot.name}</td>
                         <td>{plot.areaMu}</td>
@@ -275,6 +281,9 @@ export default function PlotsPage() {
                         <td>{formatDate(plot.sowingDate)}</td>
                         <td>
                           <div className="row-actions">
+                            <button className="link-button" type="button" onClick={() => setSelectedPlotId(plot.id)}>
+                              样点
+                            </button>
                             <button className="link-button" type="button" onClick={() => openEdit(plot)}>
                               编辑
                             </button>
@@ -295,10 +304,25 @@ export default function PlotsPage() {
             )}
             {ready.plots.length > 0 ? (
               <p className="muted table-footnote">
-                显示 {filteredPlots.length} / {ready.plots.length} 条；数据来自 GET /api/plots（含 variety 关联）。
+                显示 {filteredPlots.length} / {ready.plots.length} 条；数据来自 GET /api/plots（含 variety 关联）。点击行内“样点”可管理该地块的采样点。
               </p>
             ) : null}
           </Card>
+
+          {selectedPlotId != null && ready.plots.some((plot) => plot.id === selectedPlotId) ? (
+            (() => {
+              const selectedPlot = ready.plots.find((plot) => plot.id === selectedPlotId)!;
+              const canWrite = user?.role === 'ADMIN' || selectedPlot.ownerId === user?.id;
+              return (
+                <SamplePointManager
+                  key={selectedPlot.id}
+                  plot={selectedPlot}
+                  canWrite={canWrite}
+                  onClose={() => setSelectedPlotId(null)}
+                />
+              );
+            })()
+          ) : null}
 
           {formTarget !== null ? (
             <div className="section-card">

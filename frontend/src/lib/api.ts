@@ -491,18 +491,24 @@ export function fetchDensityCompare(params: DensityCompareQuery = {}): Promise<D
 
 export interface TrendPoint {
   captureId: number;
-  type: 'SPIKE' | 'SEEDLING';
+  type: 'SPIKE';
   label: string;
   capturedAt: string;
+  shootingDate: string | null;
+  effectiveDate: string;
+  growthStage: GrowthStage | null;
+  samplePointId: number | null;
+  samplePointCode: string | null;
+  isDemo: boolean;
   modelVersion: string | null;
   detectedCount: number | null;
   correctedCount: number | null;
   coverageAreaM2: number | null;
   perM2: number | null;
-  perM2Basis: 'LEAF_TIP' | 'RECORDED_SEEDLING' | 'COUNT_DIV_AREA' | null;
+  perM2Basis: 'COUNT_DIV_AREA' | null;
   meanConfidence: number | null;
-  seedlingGrade: string | null;
-  countBasis?: 'LEAF_TIP' | 'SPIKE';
+  confThreshold: number | null;
+  iouThreshold: number | null;
 }
 
 export interface PlotTrendResponse {
@@ -511,13 +517,14 @@ export interface PlotTrendResponse {
     code: string;
     name: string;
     areaMu: number;
+    isDemo?: boolean;
     variety: { id: number; name: string } | null;
   };
   countBasisNote?: string;
   points: TrendPoint[];
 }
 
-/** 查询某地块的多期长势记录（苗期叶尖 / 灌浆期麦穗）。 */
+/** 查询某地块的多期麦穗密度记录（仅 SPIKE，单地块多期）。 */
 export function fetchPlotTrend(plotId: number): Promise<PlotTrendResponse> {
   return request<PlotTrendResponse>(`/plots/${plotId}/trend`);
 }

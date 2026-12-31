@@ -274,6 +274,8 @@ export function detectLodging(file: File, signal?: AbortSignal): Promise<Lodging
   });
 }
 
+import type { GrowthStage } from './api';
+
 /** 浏览器会话级暂存：把标定结果交给检测页换算每平方米穗数（不落库、不持久化）。 */
 export interface SavedCalibration {
   imageName: string;
@@ -282,6 +284,14 @@ export interface SavedCalibration {
   coverageAreaM2: number;
   corners: VisionPoint[];
   savedAt: string;
+  /** 修订版：由采集页携带到检测页的表单元信息（均可缺省，兼容旧会话） */
+  plotId?: number | null;
+  plotCode?: string | null;
+  plotName?: string | null;
+  samplePointId?: number | null;
+  samplePointCode?: string | null;
+  shootingDate?: string | null;
+  growthStage?: GrowthStage | null;
 }
 
 const CALIBRATION_KEY = 'wheat-yield:calibration:v1';
@@ -292,6 +302,12 @@ export function saveCalibrationSession(value: SavedCalibration): void {
   } catch {
     // 隐私模式或配额不足时忽略：检测页会提示未找到标定结果
   }
+}
+
+const VALID_STAGES: GrowthStage[] = ['HEADING', 'FLOWERING', 'FILLING', 'MATURITY'];
+
+function optionalString(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value : null;
 }
 
 export function loadCalibrationSession(): SavedCalibration | null {
@@ -315,6 +331,16 @@ export function loadCalibrationSession(): SavedCalibration | null {
       coverageAreaM2: parsed.coverageAreaM2,
       corners: Array.isArray(parsed.corners) ? (parsed.corners as VisionPoint[]) : [],
       savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : '',
+      plotId: typeof parsed.plotId === 'number' && Number.isInteger(parsed.plotId) ? parsed.plotId : null,
+      plotCode: optionalString(parsed.plotCode),
+      plotName: optionalString(parsed.plotName),
+      samplePointId:
+        typeof parsed.samplePointId === 'number' && Number.isInteger(parsed.samplePointId) ? parsed.samplePointId : null,
+      samplePointCode: optionalString(parsed.samplePointCode),
+      shootingDate: optionalString(parsed.shootingDate),
+      growthStage: VALID_STAGES.includes(parsed.growthStage as GrowthStage)
+        ? (parsed.growthStage as GrowthStage)
+        : null,
     };
   } catch {
     return null;

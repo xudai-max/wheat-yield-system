@@ -5,10 +5,11 @@ import { Link } from 'react-router-dom';
 import DetectionOverlay from '../components/DetectionOverlay';
 import type { DetectBoxItem, DetectTool } from '../components/DetectionOverlay';
 import { Badge, Card, PageHeader } from '../components/ui';
-import { ApiError, createDetectionRecord, fetchPlotDetections, fetchPlots } from '../lib/api';
-import type { PlotDetectionsResponse, PlotRecord } from '../lib/api';
+import { ApiError, createDetectionRecord, fetchPlotDetections, fetchPlotSamplePoints, fetchPlots, fetchSettings } from '../lib/api';
+import type { GrowthStage, PlotDetectionsResponse, PlotRecord, SamplePointRecord, SettingsRecord } from '../lib/api';
 import { buildDetectionCsv, detectionExportFilename } from '../lib/detectionExport';
 import { downloadTextFile, formatLocalDateTime } from '../lib/exportUtils';
+import { GROWTH_STAGE_OPTIONS, growthStageLabel, localDateInputValue } from '../lib/growthStage';
 import {
   VisionApiError,
   detectSpikes,
@@ -79,7 +80,14 @@ export default function DetectionPage() {
   const [modelState, setModelState] = useState<ModelState>({ status: 'loading' });
   const [plotsState, setPlotsState] = useState<PlotsState>({ status: 'loading' });
   const [calibration] = useState(() => loadCalibrationSession());
-  const [plotId, setPlotId] = useState('');
+  const [settingsInfo, setSettingsInfo] = useState<SettingsRecord | null>(null);
+  const [settingsNotice, setSettingsNotice] = useState<string | null>(null);
+  const [plotId, setPlotId] = useState(() => (calibration?.plotId ? String(calibration.plotId) : ''));
+  const [samplePoints, setSamplePoints] = useState<SamplePointRecord[]>([]);
+  const [samplePointsError, setSamplePointsError] = useState<string | null>(null);
+  const [samplePointId, setSamplePointId] = useState(() => (calibration?.samplePointId ? String(calibration.samplePointId) : ''));
+  const [shootingDate, setShootingDate] = useState(() => calibration?.shootingDate ?? localDateInputValue());
+  const [growthStage, setGrowthStage] = useState<GrowthStage | ''>(() => calibration?.growthStage ?? '');
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const [historyPlotId, setHistoryPlotId] = useState('');
@@ -104,6 +112,17 @@ export default function DetectionPage() {
           });
         }
       });
+    fetchSettings()
+      .then((settings) => {
+        if (cancelled) return;
+        setSettingsInfo(settings);
+        setConf(String(settings.confThreshold));
+        setIou(String(settings.iouThreshold));
+        setSettingsNotice(null);
+      })
+      .catch(() => {
+        if (!cancelled) setSettingsNotice('读取系统设置失败，本次阈值暂按默认 conf=0.25、iou=0.60 初始化。');
+      });
     fetchPlots()
       .then((plots) => {
         if (!cancelled) {
@@ -111,6 +130,8 @@ export default function DetectionPage() {
           setHistoryPlotId((prev) =>
             prev && plots.some((plot) => String(plot.id) === prev) ? prev : plots.length > 0 ? String(plots[0].id) : '',
           );
+          // 采集页带来的地块若不属于当前账号可见列表则清空，避免误保存到无权地块
+          setPlotId((prev) => (prev && !plots.some((plot) => String(plot.id) === prev) ? '' : prev));
         }
       })
       .catch((error: unknown) => {
@@ -125,6 +146,34 @@ export default function DetectionPage() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    setSamplePointsError(null);
+    if (!plotId) {
+      setSamplePoints([]);
+      setSamplePointId('');
+      return;
+    }
+    let cancelled = false;
+    fetchPlotSamplePoints(Number(plotId))
+      .then((points) => {
+        if (cancelled) return;
+        setSamplePoints(points);
+        // 采集页预填的样点若属于当前地块则保留，否则清空
+        setSamplePointId((prev) =>
+          prev && points.some((point) => String(point.id) === prev) ? prev : '',
+        );
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setSamplePoints([]);
+          setSamplePointsError(error instanceof Error ? error.message : '读取样点失败');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [plotId]);
 
   useEffect(() => {
     if (!historyPlotId) {
@@ -302,6 +351,14 @@ export default function DetectionPage() {
       setSaveMessage({ tone: 'error', text: '请先选择要关联的地块' });
       return;
     }
+    if (!shootingDate) {
+      setSaveMessage({ tone: 'error', text: '请填写拍摄日期' });
+      return;
+    }
+    if (!growthStage) {
+      setSaveMessage({ tone: 'error', text: '请选择生育期（抽穗 / 扬花 / 灌浆 / 成熟），用于样点代表性分组与穗密度对比' });
+      return;
+    }
     setSaving(true);
     setSaveMessage(null);
     try {
@@ -319,6 +376,11 @@ export default function DetectionPage() {
         correctedCount,
         meanConfidence: result.mean_confidence,
         boxes: boxes.map((box) => [round2(box.x1), round2(box.y1), round2(box.x2), round2(box.y2), box.conf ?? 1]),
+        samplePointId: samplePointId ? Number(samplePointId) : null,
+        shootingDate,
+        growthStage,
+        confThreshold: result.conf_threshold,
+        iouThreshold: result.iou_threshold,
       });
       setSaveMessage({
         tone: 'ok',
@@ -345,9 +407,9 @@ export default function DetectionPage() {
   const modelBadge = (() => {
     if (modelState.status === 'loading') return <Badge tone="pending">读取模型信息…</Badge>;
     if (modelState.status === 'error') return <Badge tone="danger">模型信息不可用</Badge>;
-    if (!modelState.info.exists) return <Badge tone="danger">E1 权重未找到</Badge>;
+    if (!modelState.info.exists) return <Badge tone="danger">检测权重未找到</Badge>;
     if (!modelState.info.matches_expected) return <Badge tone="danger">权重 SHA-256 不匹配</Badge>;
-    return <Badge tone="done">E1 权重就绪</Badge>;
+    return <Badge tone="done">检测权重就绪</Badge>;
   })();
 
   const detectBadge = (() => {
@@ -381,9 +443,9 @@ export default function DetectionPage() {
   return (
     <section className="module-page">
       <PageHeader
-        eyebrow="M3 · 麦穗检测与计数"
+        eyebrow="修订版 M3 · 麦穗检测与计数"
         title="麦穗检测与计数"
-        lead="上传俯拍图调用视觉服务 POST /api/v1/detect（E1 best.pt，yolov8n / 640 / CPU），展示检测框叠加图、模型原始计数与人工修正后计数；结合采集页标定面积 S 换算每平方米穗数。"
+        lead="上传俯拍图调用视觉服务 POST /api/v1/detect（当前权重以 /api/v1/model 返回为准），展示检测框叠加图、模型原始计数与人工补漏删误后的计数；结合采集页标定面积 S 换算每平方米穗数。默认 conf / iou 读取系统设置，保存时记录本次实际阈值快照、样点、拍摄日期与生育期。"
         badge={
           <div className="header-badges">
             {modelBadge}
@@ -440,7 +502,7 @@ export default function DetectionPage() {
 
           {detectState.status === 'loading' ? (
             <p className="state-panel" role="status" aria-live="polite">
-              正在调用 POST /api/v1/detect（E1 best.pt，CPU 推理约数秒）…
+              正在调用 POST /api/v1/detect（当前检测权重，CPU 推理约数秒）…
             </p>
           ) : null}
 
@@ -448,7 +510,7 @@ export default function DetectionPage() {
             <div className="upload-empty">
               <p>尚未选择图片</p>
               <p className="muted">
-                点击“选择麦穗图像”上传本地 JPG / PNG（≤ 20 MB）；默认参数为 E1 计数工作点 conf=0.25、iou=0.6、imgsz=640。
+                点击“选择麦穗图像”上传本地 JPG / PNG（≤ 20 MB）；默认参数读取系统设置（当前 {conf} / {iou}，默认 0.25 / 0.60），imgsz=640。
               </p>
             </div>
           ) : null}
@@ -613,8 +675,20 @@ export default function DetectionPage() {
           <Card title="3. 保存检测记录" className="section-card">
             <p className="muted">
               调用服务端 <code>POST /api/detections</code>（事务写入 captures + detection_results，保留模型原始计数与人工修正后计数）。
-              图像二进制不落库，仅保存来源标记与 SHA-256 指纹。
+              图像二进制不落库，仅保存来源标记与 SHA-256 指纹。默认阈值读取系统设置
+              （{settingsInfo ? `conf=${settingsInfo.confThreshold}，iou=${settingsInfo.iouThreshold}` : '加载中'}），可在此临时调整，
+              保存时写入本次实际使用的阈值快照；样点可选但推荐，新保存必须选择生育期。
             </p>
+            {settingsNotice ? <p className="block-hint">{settingsNotice}</p> : null}
+            {calibration ? (
+              <p className="block-hint">
+                已从采集页带入：{calibration.imageName}
+                {calibration.plotCode ? `；地块 ${calibration.plotCode}` : ''}
+                {calibration.samplePointCode ? `；样点 ${calibration.samplePointCode}` : ''}
+                {calibration.shootingDate ? `；拍摄日期 ${calibration.shootingDate}` : ''}
+                。如与当前图片不符可在下方修改。
+              </p>
+            ) : null}
             {plotsState.status === 'error' ? (
               <p className="error-text" role="alert">
                 无法加载地块列表：{plotsState.message}（数据库未配置或服务端未启动）。地块选择不可用，检测记录暂不能保存。
@@ -627,7 +701,7 @@ export default function DetectionPage() {
             ) : null}
             <div className="form-grid save-grid">
               <label className="field">
-                <span>关联地块</span>
+                <span>关联地块 *</span>
                 <select
                   value={plotId}
                   disabled={plotsState.status !== 'ready' || plotsState.plots.length === 0}
@@ -645,11 +719,55 @@ export default function DetectionPage() {
                   {plotsState.status === 'ready'
                     ? plotsState.plots.map((plot) => (
                         <option key={plot.id} value={plot.id}>
-                          {plot.code} · {plot.name}
+                          {plot.code} · {plot.name}{plot.isDemo ? '（示例数据）' : ''}
                         </option>
                       ))
                     : null}
                 </select>
+              </label>
+              <label className="field">
+                <span>采样点（样点，可选）</span>
+                <select
+                  value={samplePointId}
+                  disabled={!plotId || samplePoints.length === 0}
+                  onChange={(e) => setSamplePointId(e.target.value)}
+                >
+                  <option value="">
+                    {!plotId
+                      ? '先选择地块'
+                      : samplePointsError
+                        ? '样点读取失败'
+                        : samplePoints.length === 0
+                          ? '该地块暂无样点'
+                          : '暂不关联样点'}
+                  </option>
+                  {samplePoints.map((point) => (
+                    <option key={point.id} value={point.id}>
+                      {point.code}{point.locationDesc ? ` · ${point.locationDesc}` : ''}
+                    </option>
+                  ))}
+                </select>
+                {samplePointsError ? <small className="field-error">读取样点失败：{samplePointsError}</small> : null}
+                {!samplePointsError && plotId && samplePoints.length === 0 ? (
+                  <small>样点可选；建议先到“地块与样点管理”为该地块新增样点，便于代表性检查与密度对比。</small>
+                ) : null}
+              </label>
+              <label className="field">
+                <span>拍摄日期 *</span>
+                <input type="date" value={shootingDate} onChange={(e) => setShootingDate(e.target.value)} />
+              </label>
+              <label className="field">
+                <span>生育期 *</span>
+                <select
+                  value={growthStage}
+                  onChange={(e) => setGrowthStage(e.target.value as GrowthStage | '')}
+                >
+                  <option value="">请选择生育期</option>
+                  {GROWTH_STAGE_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+                <small>新保存必填；历史未标注记录在列表与趋势中显示“未标注生育期”。</small>
               </label>
               <div className="field">
                 <span>图像 SHA-256</span>
@@ -753,12 +871,14 @@ export default function DetectionPage() {
                     <thead>
                       <tr>
                         <th>采集 / 检测</th>
-                        <th>拍摄时间</th>
+                        <th>样点</th>
+                        <th>拍摄日期</th>
+                        <th>生育期</th>
                         <th>模型版本</th>
                         <th>计数（原始 → 采用）</th>
                         <th>覆盖面积 S</th>
                         <th>密度</th>
-                        <th>平均置信度</th>
+                        <th>置信度 / 阈值</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -772,8 +892,11 @@ export default function DetectionPage() {
                           <tr key={record.detectionId}>
                             <td>
                               #{record.captureId} / #{record.detectionId}
+                              {record.isDemo ? <Badge tone="info" className="cell-badge">示例</Badge> : null}
                             </td>
-                            <td>{formatLocalDateTime(record.capturedAt)}</td>
+                            <td>{record.samplePointCode ?? '—'}</td>
+                            <td>{formatLocalDateTime(record.shootingDate ?? record.capturedAt)}</td>
+                            <td>{growthStageLabel(record.growthStage)}</td>
                             <td>{record.modelVersion}</td>
                             <td>
                               {record.detectedCount} → {effective}
@@ -781,7 +904,12 @@ export default function DetectionPage() {
                             </td>
                             <td>{record.coverageAreaM2 != null ? `${record.coverageAreaM2.toFixed(4)} m²` : '—'}</td>
                             <td>{density != null ? `${density.toFixed(2)} 穗/m²` : '—'}</td>
-                            <td>{record.meanConfidence != null ? record.meanConfidence.toFixed(4) : '—'}</td>
+                            <td>
+                              {record.meanConfidence != null ? record.meanConfidence.toFixed(4) : '—'}
+                              <span className="cell-sub">
+                                conf {record.confThreshold != null ? record.confThreshold : '—'} / iou {record.iouThreshold != null ? record.iouThreshold : '—'}
+                              </span>
+                            </td>
                           </tr>
                         );
                       })}
@@ -834,17 +962,19 @@ export default function DetectionPage() {
                 <div>
                   <dt>SHA-256 校验</dt>
                   <dd>
-                    {modelState.info.matches_expected ? '与 E1 记录一致' : '与记录不一致'}
+                    {modelState.info.matches_expected ? '与视觉服务期望哈希一致' : '与期望哈希不一致'}
                     {modelState.info.sha256 ? `（${modelState.info.sha256.slice(0, 16)}…）` : ''}
                   </dd>
                 </div>
               </dl>
             ) : null}
             <p className="muted">
-              检测框由本机视觉服务调用 E1 第 8 轮 best.pt 实时推理得到（权重不入 git）。若上传 GWHD 2021 验证 / 测试集图片，请标注为“GWHD 2021 跨域基线预测示例（非本人田间实拍）”。
+              检测框由本机视觉服务按 <code>/api/v1/model</code> 返回的权重实时推理（权重不入 git）。若上传 GWHD 2021 验证 / 测试集图片，请标注为“GWHD 2021 跨域基线预测示例（非本人田间实拍）”。
             </p>
             <p className="muted">
-              E1 边界：训练只见欧洲五国，跨域 test MAE 15.762 穗/图、平均相对误差 54.590%（pred 偏少），且 8/8 轮为 CPU 预算截断；跨域结果只作基线报告，不能证明国内麦田效果。完整证据见仓库 <code>experiments/E1-cross-domain/README.md</code>。
+              口径：正式主线为 GPU 120 轮（主模型 YOLOv8n，与对照模型同数据、同划分、同评估协议），正式指标以仓库
+              <code>experiments/E1-main-120</code> 与 <code>experiments/E6-compare</code> 归档结果为准。原
+              <code>experiments/E1-cross-domain</code> 的 8 轮 CPU 结果仅作历史预实验（预算截断，非收敛），不作为正式主结果，也不代表国内田间泛化效果；test 只报不调。
             </p>
           </Card>
         </div>
