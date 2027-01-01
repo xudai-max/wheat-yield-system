@@ -124,7 +124,7 @@ def main() -> None:
         seen: set[str] = set()
         split_t0 = time.monotonic()
         results = model.predict(
-            source=[str(p) for p in images],
+            source=str(image_dir),
             stream=True,
             imgsz=args.imgsz,
             conf=args.conf,

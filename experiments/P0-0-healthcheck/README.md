@@ -63,6 +63,6 @@ $ git -C <实际仓库> status --short
 - 入口脚本：[`audit_data_quality_v2.py`](audit_data_quality_v2.py)；产物：[`data-quality-audit-v2.json`](data-quality-audit-v2.json)、[`data-quality-audit-v2.md`](data-quality-audit-v2.md)、[`gt-overlap-pairs-iou05.csv`](gt-overlap-pairs-iou05.csv)、[`too-small-boxes-16px.csv`](too-small-boxes-16px.csv)。
 - 口径：GT 两两重叠 IoU>0.5 的对数与涉及图数（按 split）；短边 `<16 px` 的过小目标（与 v1 的 3 个 `<2 px` 交叉核对）；全流程只读，运行前后 `.cache` 均为 0、`data.yaml` 哈希未变。
 - 结果：重叠 551 对 / 442 图（train 369/288、val 76/60、test 106/94）；短边 `<16 px` 2186 框 / 909 图（train 263/157、val 73/47、test 1850/705），旧 `<2 px` 3 框。仅提示，不自动清洗、不改数据集。
-- 漏标候选脚本已准备：[`find_missed_label_candidates.py`](find_missed_label_candidates.py)（`conf=0.5`、`max IoU<0.05`、每 split 数量 + 前 20 例、全量 CSV，输出仅为候选需人工复核）。**待正式 120 轮 GPU 模型 `experiments/E1-main-120/` 产出 `best.pt` 后执行**；8 轮 CPU 预实验权重不用于最终漏标结论。
-- v1/v2 取舍：v1 继续作为正式训练主口径，v2 仅候选，M1 不重训、不切换。
+- 漏标候选脚本 [`find_missed_label_candidates.py`](find_missed_label_candidates.py) 已于 2027-01-01 用正式 GPU 120 轮 `E1-main-120/best.pt`（SHA-256 `e63fbd09…705b4c`）在 CPU 上执行（`conf=0.5`、NMS `iou=0.6`、`imgsz=640`、`max_det=1000`、`max IoU<0.05`）：val 1,476 图命中 **473 候选框 / 353 图**（544.172 s），test 1,381 图命中 **275 候选框 / 194 图**（695.265 s），合计 **748 候选框**（1249.594 s）；train 未运行。产物 [`missed-label-candidates-e1-main120.json`](missed-label-candidates-e1-main120.json)（每 split 数量 + 前 20 例）与 [`missed-label-candidates-e1-main120.csv`](missed-label-candidates-e1-main120.csv)（全量 748 行）。**只是候选，不是确认漏标**；不少候选位于图像边缘或空 GT 图，需人工复核，不自动补标、不改数据。
+- v1/v2 取舍：v1 继续作为正式训练主口径，v2 仅候选，M1 不重训、不切换；全量结论见 [`data-quality-audit-v2.md`](data-quality-audit-v2.md)。
 
