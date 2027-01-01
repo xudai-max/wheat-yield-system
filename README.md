@@ -2,6 +2,7 @@
 
 > 毕业设计项目 · 工程版本 v0.2.0
 > 题目状态：2026-12-31 题目审核修订，审核老师已确认修订后题目与功能范围。本仓库按修订后口径推进；历史实验、页面、接口与权重全部保留，并按下表标注“已撤下 / 已降级”，不列入修订后功能表。
+> M7 收尾（2027-01-01）：申报材料 v4.2（docx / xlsx）与主文档口径已统一到新题目；`/yield` 已改为轻量“理论产量试算”辅助工具（已降级，不进入题目、功能表与主实验结论）。
 > 训练口径补充（2026-12-31）：审核老师要求主模型与对照模型均训练 **120 轮以上**，并允许使用 GPU；正式主线为 GPU 120 轮、同数据 / 同划分 / 同评估协议的两组训练，原 E1 8 轮 CPU 结果保留为历史预实验，不作为最终主结果。
 
 面向基层农技人员与种植大户的**地块级麦穗检测计数与穗密度分析工具**：输入一张带标定物的俯拍图，输出麦穗检测计数、每平方米穗数、样点代表性检查结果，以及按田块 / 品种 / 生育期组织的穗密度对比与趋势图，把人工“下田半小时”的取样计数降到“拍照十秒”。
@@ -21,7 +22,7 @@
 样点代表性结论与穗密度对比结果
 ```
 
-**口径声明**：本系统只做麦穗检测计数与穗密度分析，不做实测产量，也不把穗密度直接外推为产量。旧产量预估、置信区间与敏感性分析已撤下（估产页暂留不动，不列入修订后功能表）；冬前基本苗 / 苗期叶尖计数（C1）与倒伏评估（E5）已降级，不列入修订后功能表。历史实验参数与存档口径见 [docs/04](docs/04-实验设计.md)。
+**口径声明**：本系统只做麦穗检测计数与穗密度分析，不做实测产量，也不把穗密度直接外推为产量。旧产量预估、置信区间与敏感性分析已撤下；`/yield` 保留页面与路由，已降级为轻量“理论产量试算”辅助工具（仅三项输入，不保存、不导出、不展示区间，标注非实测产量），不进入题目、功能表与主实验结论；冬前基本苗 / 苗期叶尖计数（C1）与倒伏评估（E5）已降级，不列入修订后功能表。历史实验参数与存档口径见 [docs/04](docs/04-实验设计.md)。
 
 ## 目录结构
 
@@ -58,16 +59,16 @@ wheat-yield-system/
 | 视觉标定与换算核心（应用层 R5） | `vision/wheat_vision/` | **已实现** | 标定单应性、覆盖面积、每平方米穗数换算；换算库与视觉服务接口测试在 anaconda 环境下 pytest 实测 44 项通过（2026-12-31）。`yield_estimate.py` 属已撤下估产模块，仅保留代码与历史测试 |
 | GWHD 标注转换（数据层 R1） | `vision/scripts/gwhd_to_yolo.py` | **已实现** | CSV → YOLO 标签、训练 / 验证划分、`wheat.yaml`；本次 E1 实际数据由工作台 `wheat-data/prepare_gwhd2021.py` 转换 |
 | 数据体检补全（数据层 R1） | `experiments/P0-0-healthcheck/` | **已完成（只读）** | 补全 GT 重叠框（IoU>0.5 共 551 对 / 442 图）、`<16 px` 过小目标（2,186 框 / 909 图）、漏标候选（正式 `E1-main-120/best.pt`，`conf≥0.5` 且与任何 GT 最大 IoU<0.05：val 473 候选框 / 353 图，test 275 框 / 194 图，合计 748 框；**仅候选需人工复核**）与 `data-quality-audit-v2.md`；不修改 `D:\datasets\wheat\`，v1 仍为正式主口径、v2 仅候选 |
-| Python 视觉服务 | `vision/wheat_vision/service.py` | **可用（本地）** | 主链路：`/health`、`GET /api/v1/model`、`POST /api/v1/calibrate`、`POST /api/v1/detect`（默认读取正式 GPU 120 轮 `E1-main-120/best.pt`，6,516,266 字节，SHA-256 `e63fbd09…705b4c`，`WHEAT_MODEL_PATH` 可覆盖；原 8 轮 CPU 预实验权重保留为历史证据）；已撤下暂留：`POST /api/v1/yield/estimate`；已降级保留：`GET /api/v1/seedling/model`、`POST /api/v1/detect-seedling`（C1）与 `GET /api/v1/lodging/model`、`POST /api/v1/detect-lodging`（E5），不列入修订后功能表 |
+| Python 视觉服务 | `vision/wheat_vision/service.py` | **可用（本地）** | 主链路：`/health`、`GET /api/v1/model`、`POST /api/v1/calibrate`、`POST /api/v1/detect`（默认读取正式 GPU 120 轮 `E1-main-120/best.pt`，6,516,266 字节，SHA-256 `e63fbd09…705b4c`，`WHEAT_MODEL_PATH` 可覆盖；原 8 轮 CPU 预实验权重保留为历史证据）；已撤下存档：`POST /api/v1/yield/estimate`；已降级保留：`GET /api/v1/seedling/model`、`POST /api/v1/detect-seedling`（C1）与 `GET /api/v1/lodging/model`、`POST /api/v1/detect-lodging`（E5），不列入修订后功能表 |
 | 服务端 | `server/` | **已联调（本地 MySQL）** | 接口：`/api/health`（M6 扩展组件自检：DB、品种数、三套权重哈希、示例数据）、注册 / 登录 / me、品种、地块、样点 CRUD、检测记录、`GET /api/plots/:id/representativeness`（样点代表性）、`GET /api/density-compare`（穗密度对比）、`GET/PUT /api/settings`、`POST /api/settings/reset-defaults`、`POST /api/settings/clear-records`（确认词 + 预览）、`GET /api/plots/:id/trend`（仅 SPIKE）；已撤下 / 已降级接口保留；本地 MySQL 8 已完成 5 个迁移、13 个品种与示例数据 seed（`isDemo=true`），`npm test` 覆盖清空记录范围与保留项；`server/.env` 不入库 |
-| 前端页面 | `frontend/` | **可用（修订版 M5）** | 11 个路由统一外壳：`/login`、`/plots`（含样点管理）、`/capture`、`/detection`、`/density-compare`（样点代表性 + 穗密度对比）、`/trend`（单地块多期仅 SPIKE）、`/settings`（参数 / 组件自检 / 恢复默认 / 清空记录二次确认）、`/yield`（暂留不动，不列入功能表）、`/seedling` 与 `/lodging`（已降级，导航撤下、路由保留） |
+| 前端页面 | `frontend/` | **可用（修订版 M5）** | 11 个路由统一外壳：`/login`、`/plots`（含样点管理）、`/capture`、`/detection`、`/density-compare`（样点代表性 + 穗密度对比）、`/trend`（单地块多期仅 SPIKE）、`/settings`（参数 / 组件自检 / 恢复默认 / 清空记录二次确认）、`/yield`（已改为轻量“理论产量试算”辅助工具，已降级、不进入主线）、`/seedling` 与 `/lodging`（已降级，导航撤下、路由保留） |
 | 修订新增：样点管理、代表性检查、穗密度对比、系统设置（R3 / R6 / R7 / R8） | `server/` + `frontend/` + `scripts/` | **已完成（M4 / M5 / M6）** | 数据模型、迁移、接口、页面、示例数据、一键初始化 `scripts/setup-local.ps1 + .bat`、`/api/health` 组件自检与清空记录回归测试均已完成并本地验证 |
 | YOLOv8 检测模型（模型层 R2 / E1） | `vision/wheat_vision/detector.py` | **GPU 120 轮正式主实验已完成** | `E1-main-120`（YOLOv8n）在 RTX 4090 24GB 上完成 120/120 轮（3571.935 s）；val 计数 MAE 3.066 / RMSE 5.441 穗/图、R² 0.9178、mAP@0.5 0.9094；test 计数 MAE 11.479 / RMSE 14.854 穗/图、mAP@0.5 0.6993（test 只报不调）。权重 `best.pt` 6,516,266 字节、SHA-256 `e63fbd0916d91bee520677e23d92941be298741947fdc62c8833f8b505705b4c`，存放在 `wheat-data/gpu120-results/`（不入库），已设为 `/detect` 默认权重；原 8 轮 CPU 预实验仅作历史证据。详见 [`experiments/E1-main-120/README.md`](experiments/E1-main-120/README.md) |
 | 对照模型（模型层 R2 / E6） | `experiments/E6-compare/` | **GPU 120 轮正式对照已完成** | `E6-compare`（YOLO11n）同数据 v1、同划分、同 GPU 环境与同 120 轮预算（4150.788 s）；val 计数 MAE 2.911 / RMSE 5.599、mAP@0.5 0.9107；test 计数 MAE 11.356 / RMSE 14.787、mAP@0.5 0.6804（test 只报不调）。对照表见 [`experiments/E6-compare/comparison.md`](experiments/E6-compare/comparison.md) 与 [`comparison.csv`](experiments/E6-compare/comparison.csv)；两模型指标互有高低，单 seed 固定预算结果，不作显著性结论 |
 | 登录注册与角色（基础支撑） | `server/` + `frontend/` | **可用** | bcrypt 密码哈希 + JWT 令牌（7 天）；公开注册默认 `FARMER`，禁止自提权；未登录访问业务接口 401；`FARMER` 仅本人地块读写，`AGRI_STAFF` 全部地块可读 / 本人地块可写，`ADMIN` 全部读写 + 品种新增；管理员账号由 `npm run seed:admin` 创建并自动接收历史无归属地块 |
 | C1 苗期叶尖计数原型 | `vision/` + `server/` + `frontend/` | **已降级，不列入修订后功能表** | 代码、路由、页面、权重与实验证据全部保留，导航撤下；数据 LeafTip-RN 公开测试集 16 张（12 训练 / 4 验证，CC0）；口径为“苗期叶尖数（个/m²）”，不等同基本苗株数、不进入估产公式。详见 [`experiments/C1-leaf-tip/README.md`](experiments/C1-leaf-tip/README.md) |
 | E5 倒伏评估原型 | `vision/` + `server/` + `frontend/` | **已降级，不列入修订后功能表** | 代码、路由、页面、权重与实验证据全部保留，导航撤下；数据 Zenodo 3952422（CC BY 4.0）300/1248 张分层抽样；测试集 46 张准确率 0.7391、macro-F1 0.7181、Kappa 0.6459、倒伏率 MAE 16.48 个百分点；倒伏率为等级-经验面积映射估算，不是像素级实测，不替代保险查勘结论。详见 [`experiments/E5-lodging/README.md`](experiments/E5-lodging/README.md) |
-| 旧产量估算与 E4 敏感性 | `vision/` + `server/` + `frontend/` + `experiments/E4-sensitivity/` | **已撤下 / 已降级，不列入修订后功能表** | 估产页面与接口暂留不动；E4 结果与证据保留存档；不再作为修订后功能或主线实验，是否改“理论产量试算”另行安排 |
+| 旧产量估算与 E4 敏感性 / 理论产量试算辅助工具 | `vision/` + `server/` + `frontend/` + `experiments/E4-sensitivity/` | **已撤下 / 已降级，不列入修订后功能表** | 原估产页面、置信区间、E4 敏感性、保存与导出已撤下；`vision/wheat_vision/yield_estimate.py`、服务端估产接口与 E4 证据保留存档；`/yield` 已改为轻量“理论产量试算”辅助工具（亩穗数可由穗密度换算或手填 + 穗粒数 + 千粒重，仅显示理论产量，标注非实测产量，不落库、不导出、不进入主线） |
 
 ## 技术栈
 
@@ -113,7 +114,7 @@ uvicorn wheat_vision.service:app --host 127.0.0.1 --port 8000   # 启动视觉�
 
 - `/api/v1/detect` 默认读取正式 GPU 120 轮 E1 主权重（`..\wheat-data\gpu120-results\results-E1-main-120\E1-main-120\runs\yolov8n_gpu_e120\weights\best.pt`，6,516,266 字节，SHA-256 `e63fbd0916d91bee520677e23d92941be298741947fdc62c8833f8b505705b4c`，权重不入库），可用环境变量 `WHEAT_MODEL_PATH` 覆盖；`GET /api/v1/model` 返回路径、大小与 SHA-256 校验结果。原 8 轮 CPU 预实验权重保留在 `D:\datasets\wheat\e1_experiments\E1-cross-domain\runs\yolov8n_full_e8\weights\best.pt` 作为历史证据，不再作为默认推理权重。
 - `/api/v1/detect-seedling`（C1）与 `/api/v1/detect-lodging`（E5）为已降级保留接口，权重路径、口径与边界分别见对应实验 README 与 `docs/07`；不列入修订后功能表。
-- `/api/v1/yield/estimate` 属已撤下估产模块，仅保留接口与历史测试；当前前端估产页暂留不动。
+- `/api/v1/yield/estimate` 属已撤下估产模块，仅保留接口与历史测试；前端 `/yield` 已改为不调用服务端估产接口的轻量“理论产量试算”辅助工具。
 - Windows + Anaconda 下 numpy(MKL) 与 torch 各带一份 `libiomp5md.dll`，`service.py` 已在导入前设置 `KMP_DUPLICATE_LIB_OK=TRUE`；默认 Python 缺少依赖时请改用装有依赖的解释器（例如 `D:\dev\sdk\anaconda3\python.exe`）。
 
 ### 2. 服务端（Fastify + Prisma + MySQL）
@@ -132,7 +133,7 @@ npm run dev                      # http://127.0.0.1:3000
 - 种子数据离线校验（不需要数据库）：`npm run seed:validate`
 - 健康检查：`GET http://127.0.0.1:3000/api/health`（公开）返回 `status` 与 `checks` 组件自检：`db`（连通性与延迟）、`varieties`（品种数，预期 ≥ 13）、`models`（三套权重路径、大小、实际 / 预期 SHA-256 与匹配结果）、`demoData`（示例地块 / 样点 / 采集 / 检测条数）；`GET /api/varieties`（公开）
 - 认证接口：`POST /api/auth/register`（公开，默认 `FARMER`）、`POST /api/auth/login`（公开）、`GET /api/auth/me`（需 `Authorization: Bearer <token>`）
-- 业务接口（均需 Bearer 令牌）：地块 CRUD、`GET/POST /api/plots/:id/sample-points`、`PATCH/DELETE /api/sample-points/:id`、`POST /api/detections`、`GET /api/plots/:id/detections`、`GET /api/plots/:id/trend`（仅 SPIKE）、`GET /api/plots/:id/representativeness`（样点代表性）、`GET /api/density-compare`（穗密度对比）、`GET/PUT /api/settings`、`POST /api/settings/reset-defaults`、`POST /api/settings/clear-records`（不带 `confirm` 或 `dryRun=true` 预览条数，`confirm="清空记录"` 才清空本人记录）；`GET/POST /api/plots/:id/yield-estimates`（已撤下暂留）、`GET/POST /api/plots/:id/seedlings` 与 `POST /api/seedlings`（C1 已降级）、`GET /api/plots/:id/lodging-reports` 与 `POST /api/lodging-reports`（E5 已降级）；`POST /api/varieties` 仅 `ADMIN`。未登录返回 401；跨用户读取返回 404、写入返回 403。
+- 业务接口（均需 Bearer 令牌）：地块 CRUD、`GET/POST /api/plots/:id/sample-points`、`PATCH/DELETE /api/sample-points/:id`、`POST /api/detections`、`GET /api/plots/:id/detections`、`GET /api/plots/:id/trend`（仅 SPIKE）、`GET /api/plots/:id/representativeness`（样点代表性）、`GET /api/density-compare`（穗密度对比）、`GET/PUT /api/settings`、`POST /api/settings/reset-defaults`、`POST /api/settings/clear-records`（不带 `confirm` 或 `dryRun=true` 预览条数，`confirm="清空记录"` 才清空本人记录）；`GET/POST /api/plots/:id/yield-estimates`（已撤下存档，前端不再调用）、`GET/POST /api/plots/:id/seedlings` 与 `POST /api/seedlings`（C1 已降级）、`GET /api/plots/:id/lodging-reports` 与 `POST /api/lodging-reports`（E5 已降级）；`POST /api/varieties` 仅 `ADMIN`。未登录返回 401；跨用户读取返回 404、写入返回 403。
 - 角色权限：`FARMER` 仅本人地块可读写；`AGRI_STAFF` 全部地块可读、仅本人地块可写；`ADMIN` 全部地块可读写且可新增品种；清空测试记录仅作用于当前用户，不删除账号、品种与设置。
 - 自动化测试：`cd server && npm test`（`node:test` + `tsx`）运行清空记录回归测试：验证预览 / 错误确认词 / `dryRun` 不删数据，实际清空仅删除当前用户地块及级联记录，保留其他用户数据、账号、品种与用户设置。
 - 本机已按上述步骤完成迁移、seed 与联调；未配置 `.env` 或缺少 `JWT_SECRET` 时服务启动会明确报错，页面显示失败态而不编造数据。
@@ -164,24 +165,24 @@ npm run build    # 类型检查 + 生产构建
 | [docs/04-实验设计.md](docs/04-实验设计.md) | 修订后 E1 + E6 主线、计数误差与密度分档指标、降级实验说明 |
 | [docs/05-数据质量与口径说明.md](docs/05-数据质量与口径说明.md) | **单一事实来源**：统一数据口径句、已知质量问题清单、E1 解释边界、数据版本与变更红线 |
 | [docs/06-运行部署说明.md](docs/06-运行部署说明.md) | 本地 / 答辩环境部署与启动脚本说明（含一键初始化 setup、权重校验与组件自检） |
-| [docs/07-答辩演示材料.md](docs/07-答辩演示材料.md) | 修订前答辩演示脚本与截图索引；涉及旧功能部分按“已撤下 / 已降级”口径阅读，统稿待后续完成 |
+| [docs/07-答辩演示材料.md](docs/07-答辩演示材料.md) | 修订后答辩演示脚本与口径（正式 GPU 120 轮结果、修订后主线与已降级模块边界；旧截图为历史参考） |
 | [experiments/E1-cross-domain/README.md](experiments/E1-cross-domain/README.md) | E1 跨域基线完整证据与解释边界 |
 | [experiments/C1-leaf-tip/README.md](experiments/C1-leaf-tip/README.md) | C1 苗期叶尖计数原型（已降级，不列入修订后功能表） |
 | [experiments/E5-lodging/README.md](experiments/E5-lodging/README.md) | E5 倒伏评估原型（已降级，不列入修订后功能表） |
 
 ## 修订后工作路线（2026-12-31 起）
 
-- [x] 文档口径：`docs/01` 按修订后功能重写，`docs/04` 增补 E6、RMSE 与密度分档，`README` 状态与模块表同步；申报材料与论文暂不动
+- [x] 文档口径：`docs/01` 按修订后功能重写，`docs/04` 增补 E6、RMSE 与密度分档，`README` 状态与模块表同步；申报材料 v4.2 与主文档已在 M7 按新题目统一（旧版本与未见正文的论文不伪造、不改动）
 - [x] 口径补充（2026-12-31 老师确认）：主模型与对照模型均改为 **GPU、120 轮**；原 E1 8 轮 CPU 降为历史预实验
 - [x] 数据体检补全：只读补充 GT 重叠框、过小目标与 v1 / v2 取舍建议；漏标候选改用正式 120 轮模型在 val / test 预测后生成
 - [x] 指标补算：基于正式 120 轮逐图 CSV 补算 val / test RMSE 与密度分档误差，不改现有 `metrics.json`
 - [x] 正式 120 轮实验（GPU）：YOLOv8n 主线（`E1-main-120`）与对照模型 YOLO11n（`E6-compare`）同数据、同划分、同预算训练并评估，产出对照表
 - [x] 数据模型与接口：样点管理、代表性检查、穗密度对比、系统设置、示例数据与清空 / 重置接口
-- [x] 前端：导航撤下 `/lodging`、`/seedling`（路由保留），趋势页只留 SPIKE，新增样点 / 代表性 / 密度对比 / 设置页面；`/yield` 不动
+- [x] 前端：导航撤下 `/lodging`、`/seedling`（路由保留），趋势页只留 SPIKE，新增样点 / 代表性 / 密度对比 / 设置页面；`/yield` 已改为轻量“理论产量试算”辅助工具（已降级，保留路由与入口）
 - [x] 首次初始化与重置：本地 setup 脚本、三套权重校验、`/api/health` 组件自检、重置接口自动化测试
-- [ ] 材料统一更新（M7）：按已确认的新题目统一论文、申报材料与全量文档口径，`/yield` 是否改“理论产量试算”按另行安排
+- [x] 材料统一更新（M7）：按已确认的新题目统一申报材料 v4.2（docx / xlsx）与主文档口径；`/yield` 按 B1 改为轻量“理论产量试算”，标注“辅助工具·已降级，仅作理论试算，非实测产量，不进入题目、功能表与主实验结论”；E4 / C1 / E5 维持已降级存档，不列入主线
 
-> 当前进度：M0–M6 已完成并在本地验证（尚未 push）；正式 GPU 120 轮结果与对照表已归档；M7 论文与申报材料统一更新待安排。
+> 当前进度：M0–M7 已完成并在本地验证；main 已推送到 gitee 与 github（M7 收尾提交见最新 commit）。
 
 ## 数据与合规
 
