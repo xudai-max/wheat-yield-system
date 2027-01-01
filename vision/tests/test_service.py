@@ -94,7 +94,8 @@ class VisionServiceTests(unittest.TestCase):
         if DEFAULT_E1_WEIGHTS.exists():
             self.assertTrue(body["exists"])
             self.assertTrue(body["matches_expected"], "E1 best.pt SHA-256 与记录不一致")
-            self.assertEqual(body["size_bytes"], 6501482)
+            self.assertEqual(body["size_bytes"], 6516266)
+            self.assertEqual(body["model_version"], "yolov8n-E1-main-120-gpu120")
 
     def test_seedling_model_metadata(self) -> None:
         res = self.client.get("/api/v1/seedling/model")

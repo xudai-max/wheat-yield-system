@@ -9,11 +9,13 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx --test src/tests/settings-clear-records.test.ts",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
     "prisma:migrate": "prisma migrate dev",
     "seed": "tsx prisma/seed.ts",
     "seed:admin": "tsx prisma/seed-admin.ts",
+    "seed:admin:ensure": "tsx prisma/seed-admin.ts --keep-existing",
     "seed:demo": "tsx prisma/seed-demo.ts",
     "seed:validate": "node prisma/seed/validate-varieties.mjs"
   },

@@ -39,10 +39,15 @@ foreach ($port in @($VisionPort, $ServerPort, $FrontendPort)) {
     }
 }
 
+$projectRoot = Split-Path -Parent $repo
+$e1Default = Join-Path $projectRoot 'wheat-data\gpu120-results\results-E1-main-120\E1-main-120\runs\yolov8n_gpu_e120\weights\best.pt'
+$e1Path = if ($env:WHEAT_MODEL_PATH) { $env:WHEAT_MODEL_PATH } else { $e1Default }
+$seedlingPath = if ($env:WHEAT_SEEDLING_MODEL_PATH) { $env:WHEAT_SEEDLING_MODEL_PATH } else { 'D:\datasets\wheat\seedling_experiment\leaftip_cnn.pt' }
+$lodgingPath = if ($env:WHEAT_LODGING_MODEL_PATH) { $env:WHEAT_LODGING_MODEL_PATH } else { 'D:\datasets\wheat\lodging_e5\lodging_yolov8n_cls.pt' }
 $weights = @(
-    @{ Name = 'E1 detection'; Path = 'D:\datasets\wheat\e1_experiments\E1-cross-domain\runs\yolov8n_full_e8\weights\best.pt' },
-    @{ Name = 'C1 seedling'; Path = 'D:\datasets\wheat\seedling_experiment\leaftip_cnn.pt' },
-    @{ Name = 'E5 lodging'; Path = 'D:\datasets\wheat\lodging_e5\lodging_yolov8n_cls.pt' }
+    @{ Name = 'E1 detection (GPU 120)'; Path = $e1Path },
+    @{ Name = 'C1 seedling'; Path = $seedlingPath },
+    @{ Name = 'E5 lodging'; Path = $lodgingPath }
 )
 foreach ($w in $weights) {
     if (-not (Test-Path -LiteralPath $w.Path)) {

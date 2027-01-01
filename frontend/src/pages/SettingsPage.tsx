@@ -34,6 +34,21 @@ interface HealthItem {
   detail: string;
 }
 
+interface ServerHealthResponse {
+  status?: string;
+  service?: string;
+  time?: string;
+  checks?: {
+    db?: { ok: boolean; latencyMs: number | null; error?: string | null };
+    varieties?: { ok: boolean; count: number; expectedMinimum: number };
+    models?: {
+      ok: boolean;
+      items: Array<{ key: string; label: string; role: string; ok: boolean; error?: string | null }>;
+    };
+    demoData?: { ok: boolean; plotCount: number; samplePointCount: number; captureCount: number; detectionCount: number };
+  };
+}
+
 const COUNT_LABELS: Array<{ key: keyof ClearRecordsCounts; label: string }> = [
   { key: 'plots', label: '地块（含样点与采集/检测等关联业务记录）' },
   { key: 'samplePoints', label: '样点' },
@@ -120,7 +135,7 @@ export default function SettingsPage() {
     const [backend, settingsRes, varietiesRes, plotsRes, visionHealthRes, modelRes] = await Promise.allSettled([
       fetch('/api/health').then(async (response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return (await response.json()) as { status?: string; service?: string; time?: string };
+        return (await response.json()) as ServerHealthResponse;
       }),
       fetchSettings(),
       fetchVarieties(),
@@ -131,11 +146,25 @@ export default function SettingsPage() {
 
     const items: HealthItem[] = [];
 
-    if (backend.status === 'fulfilled' && backend.value.status === 'ok') {
+    if (backend.status === 'fulfilled' && (backend.value.status === 'ok' || backend.value.status === 'degraded')) {
+      const health = backend.value;
+      const checks = health.checks;
+      const summary = checks
+        ? [
+            `DB ${checks.db?.ok ? `正常（${checks.db.latencyMs ?? '—'} ms）` : '异常'}`,
+            `品种 ${checks.varieties?.count ?? '—'} 个`,
+            `模型 ${
+              checks.models ? `${checks.models.items.filter((item) => item.ok).length}/${checks.models.items.length} 通过` : '—'
+            }`,
+            `示例地块 ${checks.demoData?.plotCount ?? '—'} 个`,
+          ].join('；')
+        : '';
       items.push({
         name: '后端 API /api/health',
-        status: 'ok',
-        detail: `${backend.value.service ?? 'wheat-yield-server'} 正常响应${backend.value.time ? `（${backend.value.time}）` : ''}`,
+        status: health.status === 'ok' ? 'ok' : 'warn',
+        detail: `${health.service ?? 'wheat-yield-server'} ${health.status === 'ok' ? '正常响应' : '部分组件需关注'}${
+          health.time ? `（${health.time}）` : ''
+        }${summary ? `；${summary}` : ''}`,
       });
     } else {
       items.push({

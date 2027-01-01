@@ -29,12 +29,15 @@ TinyCNN 32×32 图像块分类器”，基于 LeafTip-RN 公开测试集小样�
 仅用于流程验证（不能在论文/答辩中作为大样本泛化精度结论）。
 与之配套的 ``leaftip_model.json`` 记录推荐阈值与小样本验证指标（同目录自动读取）。
 
-E1 权重默认读取本机实验产物（权重不入库）::
+E1 正式主权重默认读取工作区同级 ``wheat-data/gpu120-results`` 下的 GPU 120 轮
+``E1-main-120`` 产物（权重不入库）::
 
-    D:\\datasets\\wheat\\e1_experiments\\E1-cross-domain\\runs\\yolov8n_full_e8\\weights\\best.pt
+    <project-root>/wheat-data/gpu120-results/results-E1-main-120/E1-main-120/runs/yolov8n_gpu_e120/weights/best.pt
 
 可用环境变量 ``WHEAT_MODEL_PATH`` 覆盖路径；默认推理参数与 E1 计数工作点一致
-（conf=0.25、iou=0.6、imgsz=640、max_det=1000、device=cpu）。
+（conf=0.25、iou=0.6、imgsz=640、max_det=1000、device=cpu）。原 8 轮 CPU 预实验权重保留在
+``D:\\datasets\\wheat\\e1_experiments\\E1-cross-domain\\runs\\yolov8n_full_e8\\weights\\best.pt``
+作为历史证据，不再作为系统默认推理权重。
 
 前端经 Vite 代理 ``/vision`` 访问（见 frontend/vite.config.ts）；若直接用
 ``VITE_VISION_API_BASE=http://127.0.0.1:8000`` 跨域访问，本服务已开启本地开发用 CORS。
@@ -64,14 +67,20 @@ from .leaf_tip import DEFAULT_NMS_RADIUS, DEFAULT_THRESHOLD, PATCH_SIZE, LeafTip
 from .lodging import CLASS_LABELS_CN, DEFAULT_GRID_COLS, DEFAULT_GRID_ROWS, DEFAULT_IMGSZ, LodgingClassifier
 from .yield_estimate import VarietyParams, estimate_yield
 
-DEFAULT_E1_WEIGHTS = Path(
-    os.environ.get(
-        "WHEAT_MODEL_PATH",
-        r"D:\datasets\wheat\e1_experiments\E1-cross-domain\runs\yolov8n_full_e8\weights\best.pt",
-    )
+_DEFAULT_E1_GPU120_WEIGHTS = (
+    Path(__file__).resolve().parents[3]
+    / "wheat-data"
+    / "gpu120-results"
+    / "results-E1-main-120"
+    / "E1-main-120"
+    / "runs"
+    / "yolov8n_gpu_e120"
+    / "weights"
+    / "best.pt"
 )
-MODEL_VERSION = os.environ.get("WHEAT_MODEL_VERSION", "yolov8n-E1-e8")
-EXPECTED_WEIGHTS_SHA256 = "5f46387c351c2b0b58d3aaf23f4155df54e877486f70bdb8da6372ea16684520"
+DEFAULT_E1_WEIGHTS = Path(os.environ.get("WHEAT_MODEL_PATH", str(_DEFAULT_E1_GPU120_WEIGHTS)))
+MODEL_VERSION = os.environ.get("WHEAT_MODEL_VERSION", "yolov8n-E1-main-120-gpu120")
+EXPECTED_WEIGHTS_SHA256 = "e63fbd0916d91bee520677e23d92941be298741947fdc62c8833f8b505705b4c"
 
 DEFAULT_SEEDLING_WEIGHTS = Path(
     os.environ.get(
