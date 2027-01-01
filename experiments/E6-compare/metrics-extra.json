@@ -1,0 +1,257 @@
+{
+  "schema": "count-metrics-extra-v1",
+  "generated_at": "2027-01-01T18:05:18+08:00",
+  "scope": "formal_gpu120",
+  "label": "E6-compare（YOLO11n · GPU 120 轮）：按真实穗数分档的计数误差",
+  "script": {
+    "path": "C:\\Users\\Alan worker\\WorkBuddy\\小麦产量预估毕设\\wheat-yield-system\\experiments\\gpu120\\scripts\\compute_metrics_extra.py",
+    "sha256": "c02ed6d4635db6b50a2c7b0b1bc4b2a381c745b28e9b0c2e43c58d099a2f6e8c"
+  },
+  "source_csv": {
+    "path": "..\\wheat-data\\gpu120-results\\results-E6-compare\\E6-compare\\per-image-counts.csv",
+    "sha256": "015e88718817c5870c330bf4635becaa2a2423028d9599ab6894102204c46012",
+    "rows_total": 2857,
+    "rows_val": 1476,
+    "rows_test": 1381
+  },
+  "definitions": {
+    "error": "pred_count - gt_count",
+    "mae_per_image": "mean(abs(error)) over images in the group, spikes/image",
+    "rmse_per_image": "sqrt(mean(error^2)) over images in the group, spikes/image",
+    "mean_relative_error_percent": "100 * mean(abs(error) / max(gt_count, 1))",
+    "mean_signed_error_pred_minus_gt": "mean(pred_count - gt_count); positive = over-prediction",
+    "bin_assignment": "by true count gt_count",
+    "raw_bins": [
+      "0-20",
+      "21-40",
+      "41-60",
+      "61-80",
+      ">80"
+    ],
+    "merged_report_bins": [
+      "0-20",
+      "21-40",
+      "41-60",
+      ">60"
+    ],
+    "min_bin_n": 20,
+    "test_usage": "report only; test rows are never used to tune thresholds, epochs or checkpoints"
+  },
+  "overall": {
+    "val": {
+      "n": 1476,
+      "mae_per_image": 2.910569,
+      "rmse_per_image": 5.599192,
+      "mean_relative_error_percent": 10.627059,
+      "mean_signed_error_pred_minus_gt": -0.597561
+    },
+    "test": {
+      "n": 1381,
+      "mae_per_image": 11.356264,
+      "rmse_per_image": 14.787243,
+      "mean_relative_error_percent": 54.047281,
+      "mean_signed_error_pred_minus_gt": -10.116582
+    }
+  },
+  "raw_bins": {
+    "bins": [
+      "0-20",
+      "21-40",
+      "41-60",
+      "61-80",
+      ">80"
+    ],
+    "val": [
+      {
+        "n": 257,
+        "mae_per_image": 1.922179,
+        "rmse_per_image": 2.872112,
+        "mean_relative_error_percent": 21.635335,
+        "mean_signed_error_pred_minus_gt": 0.007782,
+        "bin": "0-20"
+      },
+      {
+        "n": 1073,
+        "mae_per_image": 2.21808,
+        "rmse_per_image": 3.390959,
+        "mean_relative_error_percent": 7.668972,
+        "mean_signed_error_pred_minus_gt": 0.342964,
+        "bin": "21-40"
+      },
+      {
+        "n": 100,
+        "mae_per_image": 5.56,
+        "rmse_per_image": 8.248636,
+        "mean_relative_error_percent": 11.727896,
+        "mean_signed_error_pred_minus_gt": -4.14,
+        "bin": "41-60"
+      },
+      {
+        "n": 15,
+        "mae_per_image": 7.533333,
+        "rmse_per_image": 9.044335,
+        "mean_relative_error_percent": 10.868572,
+        "mean_signed_error_pred_minus_gt": -5.933333,
+        "bin": "61-80"
+      },
+      {
+        "n": 31,
+        "mae_per_image": 24.290323,
+        "rmse_per_image": 27.699424,
+        "mean_relative_error_percent": 18.084948,
+        "mean_signed_error_pred_minus_gt": -24.16129,
+        "bin": ">80"
+      }
+    ],
+    "test": [
+      {
+        "n": 204,
+        "mae_per_image": 5.779412,
+        "rmse_per_image": 9.049699,
+        "mean_relative_error_percent": 234.317148,
+        "mean_signed_error_pred_minus_gt": 0.181373,
+        "bin": "0-20"
+      },
+      {
+        "n": 353,
+        "mae_per_image": 8.209632,
+        "rmse_per_image": 10.140654,
+        "mean_relative_error_percent": 26.322788,
+        "mean_signed_error_pred_minus_gt": -7.535411,
+        "bin": "21-40"
+      },
+      {
+        "n": 412,
+        "mae_per_image": 10.720874,
+        "rmse_per_image": 12.931016,
+        "mean_relative_error_percent": 21.577583,
+        "mean_signed_error_pred_minus_gt": -10.308252,
+        "bin": "41-60"
+      },
+      {
+        "n": 250,
+        "mae_per_image": 14.168,
+        "rmse_per_image": 16.831399,
+        "mean_relative_error_percent": 20.504514,
+        "mean_signed_error_pred_minus_gt": -13.984,
+        "bin": "61-80"
+      },
+      {
+        "n": 162,
+        "mae_per_image": 22.512346,
+        "rmse_per_image": 25.968999,
+        "mean_relative_error_percent": 21.793579,
+        "mean_signed_error_pred_minus_gt": -22.253086,
+        "bin": ">80"
+      }
+    ]
+  },
+  "merged_bins": {
+    "bins": [
+      "0-20",
+      "21-40",
+      "41-60",
+      ">60"
+    ],
+    "val": [
+      {
+        "n": 257,
+        "mae_per_image": 1.922179,
+        "rmse_per_image": 2.872112,
+        "mean_relative_error_percent": 21.635335,
+        "mean_signed_error_pred_minus_gt": 0.007782,
+        "bin": "0-20"
+      },
+      {
+        "n": 1073,
+        "mae_per_image": 2.21808,
+        "rmse_per_image": 3.390959,
+        "mean_relative_error_percent": 7.668972,
+        "mean_signed_error_pred_minus_gt": 0.342964,
+        "bin": "21-40"
+      },
+      {
+        "n": 100,
+        "mae_per_image": 5.56,
+        "rmse_per_image": 8.248636,
+        "mean_relative_error_percent": 11.727896,
+        "mean_signed_error_pred_minus_gt": -4.14,
+        "bin": "41-60"
+      },
+      {
+        "n": 46,
+        "mae_per_image": 18.826087,
+        "rmse_per_image": 23.318215,
+        "mean_relative_error_percent": 15.731782,
+        "mean_signed_error_pred_minus_gt": -18.217391,
+        "bin": ">60"
+      }
+    ],
+    "test": [
+      {
+        "n": 204,
+        "mae_per_image": 5.779412,
+        "rmse_per_image": 9.049699,
+        "mean_relative_error_percent": 234.317148,
+        "mean_signed_error_pred_minus_gt": 0.181373,
+        "bin": "0-20"
+      },
+      {
+        "n": 353,
+        "mae_per_image": 8.209632,
+        "rmse_per_image": 10.140654,
+        "mean_relative_error_percent": 26.322788,
+        "mean_signed_error_pred_minus_gt": -7.535411,
+        "bin": "21-40"
+      },
+      {
+        "n": 412,
+        "mae_per_image": 10.720874,
+        "rmse_per_image": 12.931016,
+        "mean_relative_error_percent": 21.577583,
+        "mean_signed_error_pred_minus_gt": -10.308252,
+        "bin": "41-60"
+      },
+      {
+        "n": 412,
+        "mae_per_image": 17.449029,
+        "rmse_per_image": 20.906345,
+        "mean_relative_error_percent": 21.01138,
+        "mean_signed_error_pred_minus_gt": -17.235437,
+        "bin": ">60"
+      }
+    ]
+  },
+  "merge_notes": {
+    "min_n_threshold": 20,
+    "rule": "分档按每图真实穗数 gt_count 划分；原始 5 档全部保留在 raw_bins。 n<20 的原始档与相邻档合并；两 split 共用合并报告档 0-20 / 21-40 / 41-60 / >60（D2 决策）。",
+    "by_split": {
+      "val": "原始档 61-80 的 n<20，与相邻档合并后以 >60 报告；原始 5 档数值保留在 raw_bins。",
+      "test": "原始各档 n 均≥20；为与另一 split 横向比较，仍共用同一合并报告档 0-20 / 21-40 / 41-60 / >60。"
+    }
+  },
+  "consistency_with_count_metrics": {
+    "checked": true,
+    "path": "..\\wheat-data\\gpu120-results\\results-E6-compare\\E6-compare\\count-metrics.json",
+    "sha256": "ba851d3f6c2f00b18c9572b4daf8bfa4e180712a3f22fc21b6b03356d3bb1bf5",
+    "checks": [
+      {
+        "split": "val",
+        "n_images_match": true,
+        "mae_match": true,
+        "signed_error_match": true
+      },
+      {
+        "split": "test",
+        "n_images_match": true,
+        "mae_match": true,
+        "signed_error_match": true
+      }
+    ],
+    "ok": true
+  },
+  "chart": {
+    "path": "experiments\\E6-compare\\bin-error-by-density.svg",
+    "sha256": "c854a214a513abd022924371de25dbaf2907a97f12138c782cb65fbabd6b36b6"
+  }
+}

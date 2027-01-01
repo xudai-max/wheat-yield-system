@@ -152,8 +152,24 @@ experiments/E6-compare/        # 对照模型结果（首选 YOLO11n）
 | `comparison.md` / `comparison.csv` | `E6-compare/` 或由本地汇总生成 | 两模型 mAP、MAE、RMSE、分档、耗时对照（正式结果回传后生成） |
 | `README.md` | 各自实验目录 | 执行后补实际卡型、耗时、结果与证据哈希 |
 
-## 6. 验证边界
+## 6. 执行记录与验证边界
 
-- 本机（CPU-only，torch 2.15.0+cpu）已完成的验证：`py_compile` 全部脚本通过；`preflight_gpu.py --skip-cuda-check` 对 YOLO11n 加载通过（task=detect、参数量 2,624,080）；`train_gpu.py` 在无 CUDA 时提前退出且不创建 run 目录；`evaluate_counts.py` / `evaluate_detection.py` 仅做了语法检查，**未在 GPU 上实测**。
-- `run_experiment.sh` 本机无 bash 未做 `bash -n`，**未实测**，首次在 AutoDL 上运行以实际输出为准。
-- 真正训练、GPU 预检、评估、耗时与指标全部**未执行**；不写预测数字，不把 smoke 或 8 轮 CPU 结果当正式结果。
+- **2027-01-01 正式实跑完成**：AutoDL 按量 RTX 4090 24GB（16 核 / 90GB 内存 / PyTorch 2.8.0+cu128 / Python 3.12 / CUDA 12.8 / ultralytics 8.4.265）；两组均完成 120/120 轮、`run-finish.json` 为 `results_rows=120`、`last_epoch_zero_based=119`、`smoke=false`。`E1-main-120` 训练 3571.935 秒；`E6-compare` 训练 4150.788 秒。结果包已回传并解压到本地 `wheat-data/gpu120-results/`（不入库）。
+- **执行前历史验证**：本机 CPU-only 阶段 `py_compile` 全部脚本通过；YOLO11n 本机 CPU 干跑加载通过；`train_gpu.py` 无 CUDA 时提前退出；`run_experiment.sh` 本机无 bash 未做 `bash -n`，首次在 AutoDL 上实跑执行。
+- **回传后本地零训练归档**（`wheat-data/gpu120-results/` 为只读输入，不修改）：
+  ```powershell
+  # 在 wheat-yield-system 目录执行；Python 用本机 3.14.6
+  python experiments/gpu120/scripts/compute_metrics_extra.py `
+    --csv "..\wheat-data\gpu120-results\results-E1-main-120\E1-main-120\per-image-counts.csv" `
+    --metrics-json "..\wheat-data\gpu120-results\results-E1-main-120\E1-main-120\count-metrics.json" `
+    --out experiments\E1-main-120\metrics-extra.json `
+    --chart-out experiments\E1-main-120\bin-error-by-density.svg `
+    --label "E1-main-120（YOLOv8n · GPU 120 轮）：按真实穗数分档的计数误差" --scope formal_gpu120
+  # E6-compare 同理（替换路径与 label）
+  python experiments/gpu120/scripts/build_comparison.py `
+    --e1-dir "..\wheat-data\gpu120-results\results-E1-main-120\E1-main-120" `
+    --e6-dir "..\wheat-data\gpu120-results\results-E6-compare\E6-compare" `
+    --e1-extra experiments\E1-main-120\metrics-extra.json `
+    --e6-extra experiments\E6-compare\metrics-extra.json --out-dir experiments\E6-compare
+  ```
+- 归档产物：`experiments/E1-main-120/{metrics-extra.json, bin-error-by-density.svg}`、`experiments/E6-compare/{metrics-extra.json, bin-error-by-density.svg, comparison.md, comparison.csv}`；结果数字、证据哈希与校验说明见各自 `README.md` 与 `comparison.md`。不把 smoke 或 8 轮 CPU 结果当正式结果；120 轮为固定预算，不声明“收敛”。
