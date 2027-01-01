@@ -28,17 +28,17 @@ const STATUS_ROWS: StatusRow[] = [
   },
   {
     module: '数据层（GWHD 2021 + 数据体检）',
-    state: '已完成（只读体检 v1）',
+    state: '已完成（体检 + 漏标候选）',
     tone: 'done',
     detail:
-      'GWHD 2021 为主、自拍田块图为辅，统一 YOLO 格式，按采集地点划分 train / val / test（3,655 / 1,476 / 1,381）。数据体检：GT 重叠 IoU>0.5 共 551 对 / 442 图；短边 <16 px 2,186 框 / 909 图；漏标候选脚本待正式主模型权重归档后运行。v1 为正式主口径，v2 仅候选；不修改原始数据目录。',
+      'GWHD 2021 为主、自拍田块图为辅，统一 YOLO 格式，按采集地点划分 train / val / test（3,655 / 1,476 / 1,381）。数据体检：GT 重叠 IoU>0.5 共 551 对 / 442 图；短边 <16 px 2,186 框 / 909 图；漏标候选（正式 E1-main-120/best.pt，conf≥0.5 且与任意 GT 最大 IoU<0.05）val 473 框 / 353 图、test 275 框 / 194 图，合计 748 框（仅候选，需人工复核，不自动补标）。v1 为正式主口径，v2 仅候选；不修改原始数据目录。',
   },
   {
     module: '模型层（正式 GPU 120 轮）',
-    state: '结果待归档',
-    tone: 'partial',
+    state: '已完成（GPU 120 轮）',
+    tone: 'done',
     detail:
-      '主模型 YOLOv8n（E1-main-120）与对照模型 YOLO11n（E6-compare）使用同一份 gwhd2021_yolo、同一划分与同一评估协议，套件口径为 imgsz 640、batch 8、epochs 120、seed 42、允许 GPU。评估：计数 conf=0.25、iou=0.6、imgsz=640、max_det=1000；mAP 用 Ultralytics 验证器默认。正式结果包回传并归档到 experiments/ 之前，页面不展示具体指标；原 E1-cross-domain 的 8 轮 CPU 结果仅作历史预实验（预算截断，非收敛）。',
+      '主模型 YOLOv8n（E1-main-120）与对照模型 YOLO11n（E6-compare）使用同一份 gwhd2021_yolo、同一划分、同训练预算与同评估协议，各完成 120/120 轮（固定预算，不声明收敛）；结果与对照表已归档在 experiments/E1-main-120/、experiments/E6-compare/。正式指标摘要见下方，完整对照见 experiments/E6-compare/comparison.md。旧 E1-cross-domain 的 8 轮 CPU 结果仅作历史预实验（预算截断，非收敛）。',
   },
   {
     module: 'server/ 服务端（M4 + M5 接口）',
@@ -56,10 +56,10 @@ const STATUS_ROWS: StatusRow[] = [
   },
   {
     module: '首次初始化与重置（M6）',
-    state: '设置页已接入 · 一键脚本待做',
-    tone: 'partial',
+    state: '已完成',
+    tone: 'done',
     detail:
-      '系统设置页已提供参数保存、组件状态自检、恢复默认与清空本人业务记录（预览条数 + 确认词二次确认，不删除账号、品种、当前设置或他人数据）。一键初始化脚本 scripts/setup-local.ps1 + .bat、/api/health 组件自检扩展与 clear-records 正式测试留待 M6。',
+      'scripts/setup-local.ps1 + .bat 一键初始化（MySQL 检查 → migrate deploy → seed 品种/管理员 → 三套权重校验 → 幂等示例数据）；/api/health 组件自检（db、品种 13、models 3/3、demo 1 地块/3 样点/6 采集/6 检测）；设置页已接入自检结果、参数保存、恢复默认与清除本人业务记录（预览条数 + 确认词二次确认，不删除账号、品种、当前设置或他人数据）；clear-records 正式回归测试 2 项通过。',
   },
   {
     module: '已降级：产量预估 / 置信区间 / E4 敏感性 / E5 倒伏 / C1 苗期叶尖',
@@ -81,6 +81,29 @@ const STATUS_ROWS: StatusRow[] = [
     tone: 'done',
     detail:
       '注册（默认 FARMER）、登录、/api/auth/me、退出与路由守卫；密码 bcrypt 哈希存储，JWT 令牌有效期 7 天；业务接口未登录返回 401。样点写操作与业务记录按角色 / 归属校验，设置与清空记录按当前用户隔离。',
+  },
+];
+
+const RESULT_POINTS = [
+  {
+    label: '验证集 val（n=1,476）',
+    value:
+      'YOLOv8n（E1-main-120）：计数 MAE 3.066、RMSE 5.441 穗/图，mAP@0.5 0.9094、mAP@0.5:0.95 0.5019；YOLO11n（E6-compare）：MAE 2.911、RMSE 5.599 穗/图，mAP@0.5 0.9107、mAP@0.5:0.95 0.5008。',
+  },
+  {
+    label: '测试集 test（n=1,381，只报不调参）',
+    value:
+      'YOLOv8n（E1-main-120）：计数 MAE 11.479、RMSE 14.854 穗/图，mAP@0.5 0.6993、mAP@0.5:0.95 0.3174；YOLO11n（E6-compare）：MAE 11.356、RMSE 14.787 穗/图，mAP@0.5 0.6804、mAP@0.5:0.95 0.3003。',
+  },
+  {
+    label: '不同密度分档',
+    value:
+      '按真实穗数 gt_count 分档 0–20 / 21–40 / 41–60 / >60；val 原始 61–80 档 n=15 并入 >60（原始 5 档保留在 metrics-extra.json 的 raw_bins），两模型共用同一合并规则。各档 n、MAE、RMSE、平均相对误差与平均有符号误差见 experiments/E1-main-120/metrics-extra.json 与 experiments/E6-compare/metrics-extra.json。',
+  },
+  {
+    label: '评估口径与边界',
+    value:
+      '计数固定工作点 conf=0.25 / iou=0.6 / imgsz=640 / max_det=1000；mAP 使用 Ultralytics 验证器默认；单 seed=42、固定 120 轮预算不声明收敛；test 只评一次、只报告，不用于调参、选轮次或选检查点；仅同协议横向呈现，不作显著性结论。',
   },
 ];
 
@@ -154,13 +177,36 @@ export default function DashboardPage() {
         </div>
       </section>
 
+      <section aria-labelledby="results-title">
+        <h2 id="results-title" className="section-title">
+          正式结果摘要（GPU 120 轮）
+        </h2>
+        <Card
+          title="检测 mAP 与计数误差"
+          extra={<Badge tone="done">正式结果已归档</Badge>}
+        >
+          <dl className="metric-list">
+            {RESULT_POINTS.map((item) => (
+              <div className="metric-row" key={item.label}>
+                <dt>{item.label}</dt>
+                <dd>{item.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="muted">
+            数据来源：仓库 <code>experiments/E6-compare/comparison.md</code>（由正式归档结果生成并做一致性校验）与各自{' '}
+            <code>metrics-extra.json</code>；test 只报不调参。旧 8 轮 CPU 结果仅作历史预实验，不替代正式结果。
+          </p>
+        </Card>
+      </section>
+
       <section aria-labelledby="scope-title">
         <h2 id="scope-title" className="section-title">
           修订后口径与证据边界
         </h2>
         <Card
           title="正式主线与历史预实验分开陈述"
-          extra={<Badge tone="partial">正式结果待归档</Badge>}
+          extra={<Badge tone="done">正式结果已归档</Badge>}
         >
           <dl className="metric-list">
             {SCOPE_POINTS.map((item) => (
@@ -171,8 +217,8 @@ export default function DashboardPage() {
             ))}
           </dl>
           <p className="muted">
-            说明：正式 GPU 120 轮与对照模型结果回传后归档到仓库 <code>experiments/E1-main-120/</code> 与{' '}
-            <code>experiments/E6-compare/</code>，本页与相关文档再据归档文件更新具体数值；归档前不展示未落盘的指标，也不使用旧 8 轮 CPU 数字替代正式结果。
+            说明：正式 GPU 120 轮与对照模型结果已归档到仓库 <code>experiments/E1-main-120/</code> 与{' '}
+            <code>experiments/E6-compare/</code>（对照表 <code>comparison.md/.csv</code>），本页摘要数值取自归档文件；旧 8 轮 CPU 数字不替代正式结果。
           </p>
         </Card>
       </section>
