@@ -52,7 +52,7 @@ const STATUS_ROWS: StatusRow[] = [
     state: '已联调构建',
     tone: 'done',
     detail:
-      '导航与路由：新增 /density-compare（样点代表性 + 穗密度对比）、/settings（系统设置）；/plots 增加样点管理；/capture 与 /detection 接入系统默认阈值、样点、拍摄日期与生育期；/trend 仅保留 SPIKE 穗密度单指标；/yield 页面暂不改动；/seedling、/lodging 导航已撤下、路由保留，标注“已降级，不列入修订后功能表”。',
+      '导航与路由：新增 /density-compare（样点代表性 + 穗密度对比）、/settings（系统设置）；/plots 增加样点管理；/capture 与 /detection 接入系统默认阈值、样点、拍摄日期与生育期；/trend 仅保留 SPIKE 穗密度单指标；/yield 已改为轻量“理论产量试算”辅助工具（保留路由与入口，不进入主线）；/seedling、/lodging 导航已撤下、路由保留，标注“已降级，不列入修订后功能表”。',
   },
   {
     module: '首次初始化与重置（M6）',
@@ -66,7 +66,7 @@ const STATUS_ROWS: StatusRow[] = [
     state: '已降级，不列入修订后功能表',
     tone: 'partial',
     detail:
-      '旧产量估算页（/yield）暂留未改；旧 E1 8 轮预实验、E4 敏感性、E5 倒伏评估原型与 C1 苗期叶尖计数原型的实验证据与权重保留，仅调整定位；/seedling、/lodging 代码保留可直达。后续是否把 /yield 改为“理论产量试算”另行安排。',
+      '原产量估算 / 置信区间 / E4 敏感性已撤下，原估产接口与 E4 证据保留存档；/yield 已改为轻量“理论产量试算”辅助工具（仅亩穗数、穗粒数、千粒重三项输入，不展示区间/敏感性、不保存、不导出，标注非实测产量，不进入题目与功能表）；旧 E1 8 轮预实验、E5 倒伏评估原型与 C1 苗期叶尖计数原型的实验证据与权重保留，仅调整定位；/seedling、/lodging 代码保留可直达。',
   },
   {
     module: 'vision/ 视觉服务',
@@ -112,7 +112,7 @@ const SCOPE_POINTS = [
   { label: '数据集与划分', value: 'GWHD 2021 未清洗版本 gwhd2021@2366b6be2328；train / val / test 按采集地点划分 3,655 / 1,476 / 1,381；test 只报不调' },
   { label: '检测评估口径', value: '计数工作点 conf=0.25、iou=0.6、imgsz=640、max_det=1000；mAP 使用 Ultralytics 验证器默认；除 mAP 外报 MAE、RMSE 与不同密度分档误差' },
   { label: '历史预实验', value: 'experiments/E1-cross-domain 的 8 轮 CPU 结果为预算截断（非收敛），只作流程与指标脚本验证，不冒充正式主结果' },
-  { label: '降级与暂留', value: '产量预估 / 置信区间 / E4 敏感性分析 / E5 倒伏 / C1 苗期叶尖已降级，不列入修订后功能表；/yield 暂留未改' },
+  { label: '降级与辅助工具', value: '产量预估 / 置信区间 / E4 敏感性分析 / E5 倒伏 / C1 苗期叶尖已降级，不列入修订后功能表；/yield 已改为理论产量试算辅助工具（非实测产量，不进入主线）' },
 ];
 
 export default function DashboardPage() {

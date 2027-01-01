@@ -124,7 +124,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/density-compare', label: '穗密度对比', icon: icons.density, state: 'done', stateLabel: '已联调' },
       { to: '/trend', label: '多期趋势', icon: icons.trend, state: 'done', stateLabel: 'SPIKE' },
       { to: '/settings', label: '系统设置', icon: icons.settings, state: 'done', stateLabel: '已联调' },
-      { to: '/yield', label: '产量估算', icon: icons.yield, state: 'partial', stateLabel: '暂留' },
+      { to: '/yield', label: '理论产量试算', icon: icons.yield, state: 'partial', stateLabel: '辅助工具' },
     ],
   },
   {
